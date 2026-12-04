@@ -1,0 +1,3 @@
+# sha256  filename   (format of sha256sum). Downloads are checked against these lines.
+# Empty on purpose: the build container could not reach github.com/cloudfront to compute them.
+# On the first run the script prints each file's sha256 as a WARN; check it, add the line here, commit.

@@ -1,0 +1,8 @@
+# Large or licensed binaries never go in this repo: the script downloads and checksums them.
+*.iso
+*.deb
+*.zip
+*.tar.gz
+*.part
+*.bad
+stimpc-setup-downloads/
