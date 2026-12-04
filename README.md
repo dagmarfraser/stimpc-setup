@@ -8,7 +8,7 @@ git clone https://github.com/dagmarfraser/stimpc-setup.git ~/stimpc-setup
 ```
 The repo is public and holds no passwords or keys. To update later: `cd ~/stimpc-setup && git pull`.
 
-The repo holds no binaries: the PTB zip and VPixx .deb are downloaded by the script and checked against `checksums.sha256` (empty at first: the first run prints each sha256 as a WARN; check it, add the line, commit). To work offline, copy those files into `~/stimpc-setup-downloads/` first; they are checksummed the same way. `guides/` holds Markdown exports of both install guides as of 4 Dec 2026.
+The repo holds no binaries: the PTB zip and VPixx .deb are downloaded by the script and checked against `checksums.sha256` (empty at first: the first run prints each sha256 as a WARN; check it, add the line, commit). To work offline, fill an exFAT stick with `bash make-kit.sh /Volumes/STIMKIT` on a Mac or Linux machine (repo, PTB zip, VPixx .debs, a SHA256SUMS.txt; MATLAB is copied by hand into `matlab_install/`), then on the PC `cp -r /media/$USER/STIMKIT/{stimpc-setup,stimpc-setup-downloads,matlab_install} ~/`; the files are checksummed the same way. `guides/` holds Markdown exports of both install guides as of 4 Dec 2026.
 
 ## What it assumes
 Ubuntu Server 24.04 or 26.04 already installed by hand on the two-SSD mdadm RAID1 (guide Steps 1 to 3a, plus on 26.04 the `rd.auto=1` fix in 3b so the machine boots at all). Ethernet plugged in. The script detects the release and refuses anything else.
