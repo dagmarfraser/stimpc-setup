@@ -1,3 +1,6 @@
 # sha256  filename   (format of sha256sum). Downloads are checked against these lines.
-# Empty on purpose: the build container could not reach github.com/cloudfront to compute them.
-# On the first run the script prints each file's sha256 as a WARN; check it, add the line here, commit.
+# Recorded 4 Dec 2026 from the files on the STIMKIT stick (filled on the M5).
+a520677072f014cec076ea18f9a443c93241ec6ea3d3c57ed1dd26a11256e78b  ptb-3.0.19.16.zip
+2a541b1496cb7052667a06589814512532862e8455cf6307a78e3e0e020d6166  vpixx-setup-1-10-3.deb
+f26f3e7c19cc974c6b575115b5977c3ffdc1960f2cce468ab6c561e6de5cc83a  vpixx-setup-1-13-0.deb
+51bceeda68775263bba13d729f2f612468b739a891c36c8d9a7acd7c559b2bb7  vpixx-setup-1-12-1.deb

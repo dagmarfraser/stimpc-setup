@@ -54,6 +54,24 @@ Each stage ends with PASS/FAIL checks and writes a marker in `/var/lib/stimpc-se
 - **Pull-a-disk test** once before real data.
 - KDE/Xfce power-management settings; confirming the RAID test e-mail arrived.
 
+## MATLAB toolboxes
+Tick these in the installer (Dagmar's list, 4 Dec 2026). Names and availability in R2019a are from memory of MathWorks release history; confirm in the installer, which lists only what the site licence covers.
+
+| Toolbox | In R2019a? |
+|---|---|
+| Curve Fitting, DSP System, Database, Image Processing, Optimization, Parallel Computing, Signal Processing, Statistics and Machine Learning, System Identification, Wavelet, Bioinformatics | Yes |
+| Audio Toolbox | Yes (renamed from Audio System Toolbox in R2019a) |
+| Communications Toolbox | Yes (renamed from Communications System Toolbox) |
+| Computer Vision Toolbox | Yes, but called **Computer Vision System Toolbox** in R2019a |
+| Deep Learning Toolbox | Yes (renamed from Neural Network Toolbox in R2018a); far fewer features than R2026a |
+| Predictive Maintenance Toolbox | Yes (new in R2018a) |
+| Sensor Fusion and Tracking Toolbox | Yes (new in R2018b) |
+| Data Acquisition Toolbox | Yes, but hardware support on **Linux** is limited and vendor-dependent: check your DAQ device is supported on Linux for R2019a before relying on it |
+| MATLAB MCP Server Toolbox | **No**: an R2026b add-on, not available for R2019a |
+| Instrument Control Toolbox | Was in the 2020 build; not on the new list. Add it if old scripts use serial/GPIB/`instrfind` |
+
+If R2019a fails the go/no-go test and you fall back to R2024b/R2026b, all of these exist there (MCP Server needs R2026b).
+
 ## Claude Code (optional, for troubleshooting during the build)
 Set `INSTALL_CLAUDE_CODE=1` before the first run. The stage uses the official native installer (`https://claude.ai/install.sh`, binary in `~/.local/bin/claude`), turns off its background auto-updater, and installs tmux. No credentials are stored by the script. Then:
 ```bash
