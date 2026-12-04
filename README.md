@@ -3,11 +3,10 @@
 **UNTESTED.** Written from the two install guides (24.04 stream and 26.04 stream) on 4 Dec 2026. It has passed `bash -n` and `shellcheck`, nothing more. Run it with the guide open, read the log, and expect to fix things on the first machine.
 
 ## Getting it onto the stimulus PC
-The repo is private, so cloning needs a token. Make a **fine-grained personal access token** at <https://github.com/settings/personal-access-tokens/new>: Repository access = only `dagmarfraser/stimpc-setup`, Permissions = Contents: **Read-only**, Expiration = 7 days. Then on the stimulus PC, save `get-stimpc-setup.sh` (it is also e-mailed) and run `bash get-stimpc-setup.sh`. It asks for the token without echoing it, clones to `~/stimpc-setup`, and checks no token was stored. Plain git works too:
 ```bash
-git clone https://dagmarfraser@github.com/dagmarfraser/stimpc-setup.git ~/stimpc-setup   # paste the token at the password prompt
+git clone https://github.com/dagmarfraser/stimpc-setup.git ~/stimpc-setup
 ```
-Ubuntu's git has no credential helper by default, so the token is not saved. `./claude-remove.sh` still deletes any `~/.git-credentials` and strips a token from the remote URL. After the build, delete the token on GitHub (same settings page). To update later, run `git pull` with a new token the same way.
+The repo is public and holds no passwords or keys. To update later: `cd ~/stimpc-setup && git pull`.
 
 The repo holds no binaries: the PTB zip and VPixx .deb are downloaded by the script and checked against `checksums.sha256` (empty at first: the first run prints each sha256 as a WARN; check it, add the line, commit). To work offline, copy those files into `~/stimpc-setup-downloads/` first; they are checksummed the same way. `guides/` holds Markdown exports of both install guides as of 4 Dec 2026.
 
@@ -62,7 +61,7 @@ claude auth login            # prints a sign-in link
 tmux new -s rc               # so it survives a dropped terminal
 claude remote-control        # Ctrl+C stops it
 ```
-**Signing out and removing it:** `./claude-remove.sh`. It also removes any stored GitHub token (see above). It runs `claude auth logout`, stops any `claude` process (including Remote Control), deletes `~/.local/bin/claude`, `~/.local/share/claude`, `~/.claude` (credentials live in `~/.claude/.credentials.json` on Linux) and `~/.claude.json`, then checks nothing is left and exits non-zero if anything is. Run it **before collecting participant data**; the verify stage reports FAIL while Claude Code is still installed.
+**Signing out and removing it:** `./claude-remove.sh`. It runs `claude auth logout`, stops any `claude` process (including Remote Control), deletes `~/.local/bin/claude`, `~/.local/share/claude`, `~/.claude` (credentials live in `~/.claude/.credentials.json` on Linux) and `~/.claude.json`, then checks nothing is left and exits non-zero if anything is. Run it **before collecting participant data**; the verify stage reports FAIL while Claude Code is still installed.
 
 ## Where the script departs from the guides
 - VPixx versions are pinned to suit the projector firmware (PROPixx Rev 41, Controller Lite Rev 49) rather than the guides' "newest": set in `config.env` as `VPIXX_DEB_2404` / `VPIXX_DEB_2604`.

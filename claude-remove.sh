@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# claude-remove.sh - sign out of Claude Code, remove it completely, and remove any GitHub token used to clone.
+# claude-remove.sh - sign out of Claude Code, remove it completely, and remove any stored GitHub token.
 # Run before any participant data is collected. Steps from https://code.claude.com/docs/en/setup.md
 # (Uninstall) and /authentication.md (credentials in ~/.claude/.credentials.json on Linux). UNTESTED.
 set -uo pipefail   # no -e: every step runs, failures are counted and reported at the end
@@ -47,4 +47,3 @@ left=$(find "$HOME" -maxdepth 4 \( -name '.credentials.json' -path '*claude*' -o
 [[ -z $left ]] || bad "Claude files still present: $left"
 if ((fail)); then say "NOT CLEAN: $fail problem(s) above"; exit 1; fi
 say "CLEAN: Claude Code signed out and removed for $USER"
-say "Also: revoke the read-only GitHub token at https://github.com/settings/personal-access-tokens (it cannot be revoked from here)."
