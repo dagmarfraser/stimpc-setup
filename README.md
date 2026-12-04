@@ -3,7 +3,7 @@
 **UNTESTED.** Written from the two install guides (24.04 stream and 26.04 stream) on 4 Dec 2026. It has passed `bash -n` and `shellcheck`, nothing more. Run it with the guide open, read the log, and expect to fix things on the first machine.
 
 ## Getting it onto the stimulus PC
-The repo is private, so cloning needs a token. Make a **fine-grained personal access token** at <https://github.com/settings/personal-access-tokens/new>: Repository access = only `dagmarfraser/stimpc-setup`, Permissions = Contents: **Read-only**, Expiration = 7 days. Then on the stimulus PC:
+The repo is private, so cloning needs a token. Make a **fine-grained personal access token** at <https://github.com/settings/personal-access-tokens/new>: Repository access = only `dagmarfraser/stimpc-setup`, Permissions = Contents: **Read-only**, Expiration = 7 days. Then on the stimulus PC, save `get-stimpc-setup.sh` (it is also e-mailed) and run `bash get-stimpc-setup.sh`. It asks for the token without echoing it, clones to `~/stimpc-setup`, and checks no token was stored. Plain git works too:
 ```bash
 git clone https://dagmarfraser@github.com/dagmarfraser/stimpc-setup.git ~/stimpc-setup   # paste the token at the password prompt
 ```
