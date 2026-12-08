@@ -24,7 +24,7 @@ stage_verify() {
   if [[ -f $STATE/propixx ]]; then
     # shellcheck disable=SC1091
     . "$STATE/propixx"
-    row "PROPixx ${PROPIXX_MODE}@${PROPIXX_RATE}" bash -c "DISPLAY=${DISPLAY%.*}.$PROPIXX_XSCREEN xrandr | grep -A50 '^$PROPIXX_OUTPUT ' | grep -m1 -E '^\s+$PROPIXX_MODE' | grep -qE '${PROPIXX_RATE}\.[0-9]+\*'"
+    row "PROPixx ${PROPIXX_MODE}@${PROPIXX_RATE}" xr_is "${DISPLAY%.*}.$PROPIXX_XSCREEN" "$PROPIXX_OUTPUT" "$PROPIXX_MODE" "$PROPIXX_RATE"
   else row "PROPixx output configured (display stage)" false; fi
   row "Claude Code removed (run ./claude-remove.sh before participants)" bash -c "! test -e $HOME/.local/bin/claude && ! test -e $HOME/.claude"
   { echo; echo "Warnings:"; cat "$STATE/warnings"; echo; echo "Manual steps still to do:"; cat "$STATE/manual-todo"

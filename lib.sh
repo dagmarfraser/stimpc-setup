@@ -59,6 +59,11 @@ md_healthy() { local md; md=$(root_md) || return 1; grep -A1 "^$md " /proc/mdsta
 
 regen_initramfs() { if [[ $REL == 24 ]]; then sudo update-initramfs -u; else sudo dracut -f --regenerate-all; fi; }
 
+# Current mode and refresh of an xrandr output, e.g. "1920x1080 119.96" (no pipe into grep -q: pipefail + SIGPIPE)
+xr_current() { DISPLAY=$1 xrandr | awk -v o="$2" '$1==o{f=1;next} f&&/^[^ \t]/{f=0} f&&/\*/{for(i=2;i<=NF;i++) if($i~/\*/){r=$i; gsub(/[*+]/,"",r); print $1, r; exit}}'; }
+# true if output runs MODE at RATE within 0.5 Hz (xrandr reports 119.96 for "120")
+xr_is() { local m r; read -r m r < <(xr_current "$1" "$2"); [[ $m == "$3" ]] && awk -v a="$r" -v b="$4" 'BEGIN{exit !(a-b<0.5 && b-a<0.5)}'; }
+
 # Every EFI System Partition must carry shim and the removable fallback loader
 ESP_GUID=c12a7328-f81f-11d2-ba4b-00a0c93ec93b
 verify_esps() {

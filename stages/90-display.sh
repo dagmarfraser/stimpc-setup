@@ -23,8 +23,8 @@ stage_display() {
   fi
   DISPLAY=$base.$scr xrandr --output "$out" --mode "$PROPIXX_MODE" --rate "$PROPIXX_RATE" ||
     die "xrandr refused ${PROPIXX_MODE}@${PROPIXX_RATE} on $out: EDID not passing the Accell adapter/KVM? (guide: PROPixx troubleshooting)"
-  DISPLAY=$base.$scr xrandr | grep -A50 "^$out " | grep -m1 -E "^\s+$PROPIXX_MODE" | grep -qE "${PROPIXX_RATE}\.[0-9]+\*" ||
-    die "$out is not running ${PROPIXX_MODE}@${PROPIXX_RATE}"
+  xr_is "$base.$scr" "$out" "$PROPIXX_MODE" "$PROPIXX_RATE" ||
+    die "$out is not running ${PROPIXX_MODE}@${PROPIXX_RATE} (now: $(xr_current "$base.$scr" "$out"))"
   pass "$out on X screen $scr at ${PROPIXX_MODE}@${PROPIXX_RATE}"
   mkdir -p "$HOME/.config/autostart"
   printf '[Desktop Entry]\nType=Application\nName=PROPixx %s@%s\nExec=env DISPLAY=%s.%s xrandr --output %s --mode %s --rate %s\n' \

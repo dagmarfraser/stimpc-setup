@@ -9,8 +9,8 @@ stage_session() {
   grep -qi llvmpipe <<<"$g" && die "software renderer (llvmpipe): amdgpu not driving the display"
   grep -q "$GPU_MATCH" <<<"$g" || die "renderer is not '$GPU_MATCH': $(grep -i 'renderer string' <<<"$g")"
   pass "GPU: $(grep -i 'renderer string' <<<"$g")"
-  lsmod | grep -q '^amdgpu' && pass "amdgpu kernel driver loaded" || die "amdgpu module not loaded"
-  dpkg -l | grep -qE '^ii\s+amdgpu-pro' && die "amdgpu-pro is installed; remove it (PTB advises against it)"
+  grep -q '^amdgpu ' /proc/modules && pass "amdgpu kernel driver loaded" || die "amdgpu module not loaded"
+  [[ $(dpkg-query -W -f='${Status}' amdgpu-pro 2>/dev/null) == 'install ok installed' ]] && die "amdgpu-pro is installed; remove it (PTB advises against it)"
   if [[ $REL == 24 ]]; then
     gsettings set org.gnome.desktop.session idle-delay 0
     gsettings set org.gnome.desktop.screensaver lock-enabled false
