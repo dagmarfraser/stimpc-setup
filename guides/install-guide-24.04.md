@@ -552,6 +552,7 @@ Not done yet; decide at the end of the build.
 - [ ] **Full image of both SSDs** (Clonezilla, offline) to an external drive or the CHBH share, after the build: the restore-to-new-disks copy.
 - [ ] **Mail transport for RAID alerts**: campus SMTP relay from IT, then e.g. `msmtp-mta` (7c).
 - [ ] **EyeLink Developers Kit** from SR Research, if the Eyelink mex is needed (5b).
+- [ ] **VPixx device server vs PTB**: VPixx 1.10.3 installs `vpixx-device-server`, which holds the PROPixx USB link; vputil/LabMaestro need it, PTB's `Datapixx('Open')` fails while it runs ("Could not set configuration [-16]"). Left on for now (vputil is used daily). Later: automate, e.g. off by default and a VPUtil launcher that starts/stops it, or stop it in the experiment start-up script.
 - [ ] **Remove build-time access**: `./claude-remove.sh`, and any temporary `/etc/sudoers.d/` file added for remote work.
 
 ## What changed since the 2020 guide

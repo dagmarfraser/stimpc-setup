@@ -1,7 +1,15 @@
 # shellcheck shell=bash
 # VPixx Software Tools .deb, version pinned per release. Inspects contents BEFORE install,
 # reads device firmware before and after, NEVER updates firmware.
-vpixx_fw() {  # prints the firmware revision of the USB-connected VPixx device via PTB's Datapixx mex
+vpixx_fw() {  # prints the firmware revision of the USB-connected VPixx device
+  # VPixx >= 1.10 runs vpixx-device-server, which holds the USB device: PTB's Datapixx('Open') then fails
+  # with "Could not set configuration [-16]". Read through vputil (via the server) when it is running.
+  if systemctl is-active --quiet vpixx-device-server 2>/dev/null && command -v vputil >/dev/null; then
+    local v; v=$(printf 'rr\nquit\n' | timeout 30 vputil 2>&1 | sed 's/\x1b\[[0-9;]*m//g')
+    echo "$v" | grep -E '^000:' >&2
+    grep -m1 -oE 'Rev=[0-9]+' <<<"$v" | cut -d= -f2 | grep . || return 1
+    return 0
+  fi
   local out rc=0
   out=$(matlab_batch "Datapixx('Open'); Datapixx('RegWrRd'); fprintf('FWREV=%d\n', Datapixx('GetFirmwareRev')); Datapixx('Close');") || rc=$?
   echo "$out" >&2
@@ -50,6 +58,8 @@ stage_vpixx() {
   fw1=$(vpixx_fw) || die "cannot read firmware after install (was $fw0): STOP, do not power-cycle the device, contact support@vpixx.com"
   [[ $fw1 == "$fw0" ]] || die "FIRMWARE CHANGED during install: $fw0 -> $fw1. Stop, do not use the projector for data, contact support@vpixx.com"
   pass "firmware unchanged after install: $fw1"
+  systemctl is-active --quiet vpixx-device-server &&
+    todo "vpixx-device-server is running: PTB Datapixx()/PsychDataPixx cannot open the device while it is. 'sudo systemctl stop vpixx-device-server' before such experiments (or disable it and start it only for vputil/LabMaestro)"
   todo "VPixx hardware: in vputil run 'rr' on the controller and 'devsel ppx' + 'rr' on the PROPixx; line 180 must read 1920x1080 ~120 Hz dual-link. Confirm revs $VPIXX_FW_CONTROLLER (Controller Lite) / $VPIXX_FW_PROPIXX (PROPixx). NEVER accept a firmware update"
   [[ $REL == 26 && $ver == 1-13-0 ]] && todo "If LabMaestro/vputil ${ver//-/.} will not run under X11: set VPIXX_DEB_2604=1-12-1 in config.env and run ./setup.sh --redo vpixx"
   return 0
