@@ -326,7 +326,7 @@ sudo mv $M/bin/glnxa64/libfreetype.so.6*  $M/bin/glnxa64/exclude/
 sudo mv $M/cefclient/sys/os/glnxa64/lib{gio,gmodule,glib}-2* $M/cefclient/sys/os/glnxa64/exclude/
 ```
 
-Any `No such file` line means R2019a lays out that file differently; note it and carry on with the rest. **\[8 Dec\]** On the mpm-installed R2019a all five patterns were present and moved. This list comes from an R2018a-on-24.04 report on MATLAB Answers, the closest published match to R2019a.
+Any `No such file` line means R2019a lays out that file differently; note it and carry on with the rest. **\[8 Dec\]** On the mpm-installed R2019a all five patterns were present and moved. Also move `$M/sys/os/glnxa64/libgcc_s.so.1` aside: otherwise GStreamer's libav plugin fails inside MATLAB (`libgcc_s.so.1: version 'GCC_12.0.0' not found (required by libhwy.so.1)`), and H.264 movies such as SimpleMovieDemo's do not play. This list comes from an R2018a-on-24.04 report on MATLAB Answers, the closest published match to R2019a.
 
 Do **not** install the `matlab-support` package that the 2020 guide used; current MathWorks staff advise against it.
 

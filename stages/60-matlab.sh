@@ -20,7 +20,7 @@ stage_matlab() {
   fi
   # Move bundled old libraries aside (reversible). A pattern found nowhere means R2019a lays it out differently.
   local d pat f hit
-  for pat in sys/os/glnxa64/libstdc++.so.6 bin/glnxa64/libfreetype.so.6 cefclient/sys/os/glnxa64/libgio-2 \
+  for pat in sys/os/glnxa64/libstdc++.so.6 sys/os/glnxa64/libgcc_s.so.1 bin/glnxa64/libfreetype.so.6 cefclient/sys/os/glnxa64/libgio-2 \
              cefclient/sys/os/glnxa64/libgmodule-2 cefclient/sys/os/glnxa64/libglib-2; do
     d=$M/$(dirname "$pat"); hit=0
     for f in "$M/$pat"*; do [[ -e $f ]] || continue; sudo mkdir -p "$d/exclude"; sudo mv "$f" "$d/exclude/"; log "moved aside: $f"; hit=1; done
