@@ -543,6 +543,17 @@ cat /proc/mdstat                                 # [UU] = healthy, [U_] = degrad
 
 Mail needs a working mail relay (ask IT for the campus SMTP host); without it, add `cat /proc/mdstat` to your pre-session checklist. **\[8 Dec\]** A Server install has no `sendmail` at all, so the test alert goes nowhere until a mail transport (e.g. `msmtp-mta` pointed at the campus relay) is installed. Ubuntu runs a monthly array check automatically. Do a pull-a-disk test once before real data goes on the machine: power off, unplug one disk, confirm it boots degraded, plug it back and `sudo mdadm --manage /dev/md0 --add /dev/sdX2` to resync.
 
+## Desiderata before handover \[8 Dec\]
+
+Not done yet; decide at the end of the build.
+
+- [ ] **End-user account without sudo** (e.g. `stim`); keep `chbh-stim` as the admin account. Prevents most user damage to apt, drivers and the X config.
+- [ ] **Timeshift** (rsync mode, like macOS Time Machine but for the system only: home folders and data excluded by default). One manual "golden" snapshot once Step 7 passes, plus a few weekly ones. Restores a broken install in minutes; lives on the mirror, so it covers mistakes, not loss of both disks.
+- [ ] **Full image of both SSDs** (Clonezilla, offline) to an external drive or the CHBH share, after the build: the restore-to-new-disks copy.
+- [ ] **Mail transport for RAID alerts**: campus SMTP relay from IT, then e.g. `msmtp-mta` (7c).
+- [ ] **EyeLink Developers Kit** from SR Research, if the Eyelink mex is needed (5b).
+- [ ] **Remove build-time access**: `./claude-remove.sh`, and any temporary `/etc/sudoers.d/` file added for remote work.
+
 ## What changed since the 2020 guide
 
 | Area | 2020 (18.04, NeuroDebian) | 2026 rebuild (24.04) |
