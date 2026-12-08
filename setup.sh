@@ -20,8 +20,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 sudo -v || exit 1
 while sudo -n true 2>/dev/null; do sleep 50; kill -0 $$ 2>/dev/null || exit; done &   # keep sudo alive
 sudo mkdir -p "$STATE"; sudo touch "$LOG" "$STATE/warnings" "$STATE/manual-todo"
+sudo chown "$USER": "$LOG"   # log owned by the user: a sudo tee in the pipe swallows keystrokes meant for dialogs
 mkdir -p "$CACHE"
-exec > >(sudo tee -a "$LOG") 2>&1
+exec > >(tee -a "$LOG") 2>&1
 trap 'rc=$?; ((rc)) && log "STOPPED with exit $rc in stage $STAGE. Fix the FAIL above, then re-run ./setup.sh (log: $LOG)"' EXIT
 detect_release
 

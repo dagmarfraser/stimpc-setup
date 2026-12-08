@@ -55,6 +55,8 @@ Each stage ends with PASS/FAIL checks and writes a marker in `/var/lib/stimpc-se
 - KDE/Xfce power-management settings; confirming the RAID test e-mail arrived.
 
 ## MATLAB toolboxes
+**Tested 8 Dec 2026:** the headless route works. `mpm install --release=R2019a` (guide 4b) installed everything below except Data Acquisition Toolbox, which mpm refuses for R2019a on Linux. mpm wants current names (`Computer_Vision_Toolbox`, not "Computer Vision System Toolbox"). The matlab stage skips the GUI installer when MATLAB is already in `MATLAB_ROOT`, and stops at activation until it is run from the desktop.
+
 Tick these in the installer (Dagmar's list, 4 Dec 2026). Names and availability in R2019a are from memory of MathWorks release history; confirm in the installer, which lists only what the site licence covers.
 
 | Toolbox | In R2019a? |
@@ -66,7 +68,7 @@ Tick these in the installer (Dagmar's list, 4 Dec 2026). Names and availability 
 | Deep Learning Toolbox | Yes (renamed from Neural Network Toolbox in R2018a); far fewer features than R2026a |
 | Predictive Maintenance Toolbox | Yes (new in R2018a) |
 | Sensor Fusion and Tracking Toolbox | Yes (new in R2018b) |
-| Data Acquisition Toolbox | Yes, but hardware support on **Linux** is limited and vendor-dependent: check your DAQ device is supported on Linux for R2019a before relying on it |
+| Data Acquisition Toolbox | **Not installable on Linux for R2019a** (mpm: "not supported on the specified platforms", 8 Dec 2026) |
 | MATLAB MCP Server Toolbox | **No**: an R2026b add-on, not available for R2019a |
 | Instrument Control Toolbox | Was in the 2020 build; not on the new list. Add it if old scripts use serial/GPIB/`instrfind` |
 
@@ -80,6 +82,15 @@ tmux new -s rc               # so it survives a dropped terminal
 claude remote-control        # Ctrl+C stops it
 ```
 **Signing out and removing it:** `./claude-remove.sh`. It runs `claude auth logout`, stops any `claude` process (including Remote Control), deletes `~/.local/bin/claude`, `~/.local/share/claude`, `~/.claude` (credentials live in `~/.claude/.credentials.json` on Linux) and `~/.claude.json`, then checks nothing is left and exits non-zero if anything is. Run it **before collecting participant data**; the verify stage reports FAIL while Claude Code is still installed.
+
+## Lessons from the first build (chbh-st-mri-l01, 8 Dec 2026)
+- The log pipe used `sudo tee`, which swallowed keystrokes meant for dialogs (the GRUB whiptail froze). The log is now user-owned and piped through plain `tee`.
+- GRUB: the installer's two-boot-device layout already preselects both ESPs, so the portable stage now reconfigures GRUB without a dialog when debconf lists two.
+- Preflight's network check hit the archive root, which now returns 403; it checks `dists/<codename>/Release` instead.
+- `netplan apply` restarts NetworkManager; the check now waits up to 30 s.
+- PTB 3.0.19.16 on 24.04: the ptb stage installs GStreamer, links `libglut.so.3` to `libglut.so.3.12`, skips CUDA, and lists the EyeLink Developers Kit as a manual step. Guide 5b has the full table.
+- Campus has no DHCP and blocks ping: static netplan (guide 3a-bis); test with apt.
+- If you give the build account password-free sudo for remote work, also set `Defaults:<user> verifypw=any`, or `sudo -v` at the top of setup.sh still asks for the password. Remove the file afterwards.
 
 ## Where the script departs from the guides
 - VPixx versions are pinned to suit the projector firmware (PROPixx Rev 41, Controller Lite Rev 49) rather than the guides' "newest": set in `config.env` as `VPIXX_DEB_2404` / `VPIXX_DEB_2604`.

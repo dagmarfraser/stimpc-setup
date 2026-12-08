@@ -1,6 +1,6 @@
 # Stimulus PC install guide: Ubuntu 24.04 LTS, MATLAB R2019a, PTB 3.0.19.16, VPixx
 
-Dec 4, 2026 · @Dagmar Scott Fraser
+Dec 4, 2026 · @Dagmar Scott Fraser · updated 8 Dec 2026 after the first build (chbh-st-mri-l01): lines marked **\[8 Dec\]** are what that build taught us.
 
 ## Read this first: the chosen stack and its risks
 
@@ -55,7 +55,9 @@ Get-FileHash D:\ISO\ubuntu-24.04*-live-server-amd64.iso -Algorithm SHA256
 
 ## Step 2: BIOS settings
 
-1. Enter the BIOS (Del/F2), switch to Advanced Mode and **Load Optimised Defaults** first, then make the changes below.
+**\[8 Dec\] If the PC still has its Windows disks** (the CHBH machines use an Intel RST Premium array): before changing anything, **photograph every BIOS page**, label which SATA port each Windows disk is on, then power off and pull those disks. Do **not** use Load Optimised Defaults on such a machine; change only the settings below, so Windows keeps its own. To go back to Windows later: set the storage mode back to **RST Premium** and refit the disks to their original ports.
+
+1. Enter the BIOS (Del/F2) and switch to Advanced Mode. On a machine with no Windows to preserve, **Load Optimised Defaults** first; then make the changes below.
 2. **Storage mode: AHCI.** Not Intel RST, "RAID" or Optane memory mode; Linux cannot see disks behind Intel RST, and the RAID here is done by Linux (mdadm), not by the motherboard. If the old Optane module was paired with a disk, unpair it in the BIOS first.
 3. **SATA hot plug:** enable for all ports, as in 2020 (Advanced > PCH Storage Configuration).
 4. **CSM: disabled** (pure UEFI boot).
@@ -76,7 +78,37 @@ Plug in Ethernet before booting the USB so the installer can fetch updates.
 5. **Create software RAID (md)**: name `md0`, level **1 (mirrored)**, tick the two unformatted partitions.
 6. Select `md0` > **Add GPT Partition**, format **ext4**, mount **/**. Leave swap to the default swap file.
 7. Keep any separate data disk out of the array for now; you can add it in 3e.
-8. Create your user (new password), tick **Install OpenSSH server** if you want remote admin, skip snaps, let it install.
+8. Create your user (new password), tick **Install OpenSSH server** if you want remote admin, leave **third-party drivers unticked** \[8 Dec\], skip snaps, let it install.
+
+**\[8 Dec\] What correct looks like** on the summary screen, before you confirm: each SSD has a ~1 GB ESP (`/boot/efi` on one, the other unmounted) plus one large unformatted partition; `md0` (RAID1) is made of those two partitions; `md0` holds one ext4 partition mounted at `/`. There is **no** separate `/boot` and nothing is mounted directly on an SSD partition. On the first build the installer put `/` straight onto SSD1 and a 222 GB `/boot` on SSD2. Fix: delete partition 2 on each SSD (keep both ESPs), add a **Leave unformatted** partition in the freed space on each, create md0 from them, then add the ext4 `/` partition on md0. After the first boot `lsblk` should show `md0 → md0p1 → /` under both SSDs.
+
+### 3a-bis. First boot \[8 Dec\]
+
+- `systemd-networkd-wait-online` can stall the boot for about **2 minutes** when no network is configured; wait it out.
+- cloud-init messages print over the login prompt. Press **Enter** to get a clean prompt.
+- **The campus network gives no DHCP lease**, so an install done offline leaves netplan empty and the PC with no network. Set a static address. Use a file you write yourself rather than `netplan set`: on the first build `netplan set` typos created bogus `emp0s31f6` and `enp0s31` entries. Check names with `ip -br link` first:
+
+```
+sudo tee /etc/netplan/70-netplan-set.yaml >/dev/null <<'EOF'
+network:
+  version: 2
+  ethernets:
+    enp0s31f6:                 # on-board port: campus network
+      dhcp4: false
+      addresses: ["172.20.224.134/25"]
+      routes: [{to: default, via: 172.20.224.129}]
+      nameservers: {addresses: [147.188.8.39, 147.188.88.106]}
+    enp3s0:                    # PCIe card: EyeLink host link, no gateway
+      dhcp4: false
+      addresses: ["100.1.1.2/24"]
+EOF
+sudo chmod 600 /etc/netplan/70-netplan-set.yaml
+sudo netplan generate && sudo netplan apply && ip -br a
+```
+
+  The address and gateway above are for chbh-st-mri-l01; each PC has its own (ask IT). The EyeLink link is the same on every PC.
+- **Campus blocks ping**, so `ping` failing proves nothing. Test with `sudo apt update`, or `curl -I http://archive.ubuntu.com/ubuntu/dists/noble/Release` (the archive's top-level URL itself returns 403 now).
+- **Remote admin from a Mac:** `ssh-copy-id chbh-stim@<ip>` once (types the password), then SSH by key. If you install Claude Code, do its sign-in over SSH from the Mac: the sign-in URL is too long to type at the console. After the installer finishes, run `exec bash -l` so `~/.local/bin` is on `PATH`.
 
 ### 3b. Check the mirror after the first boot
 
@@ -95,6 +127,8 @@ The first sync runs in the background for a while; that is normal.
 sudo apt update && sudo apt full-upgrade -y
 sudo dpkg-reconfigure grub-efi-amd64   # tick BOTH EFI partitions when asked
 ```
+
+**\[8 Dec\]** Pull the install USB stick first: it has its own EFI partition and would be offered too. With the "Add As Another Boot Device" layout from 3a the installer already selects both ESPs; check with `sudo debconf-show grub-efi-amd64 | grep install_devices` (two `/dev/disk/by-id/...` entries, one per SSD). If both are there you can run the reconfigure non-interactively: `sudo DEBIAN_FRONTEND=noninteractive dpkg-reconfigure grub-efi-amd64`. The output must say "Installing grub to /boot/efi" and "Installing grub to /var/lib/grub/esp" (the second SSD).
 
 ### 3d. Add the GNOME desktop and force X11
 
@@ -204,6 +238,8 @@ printf 'network:\n  version: 2\n  renderer: NetworkManager\n' | sudo tee /etc/ne
 sudo chmod 600 /etc/netplan/01-network-manager-all.yaml && sudo netplan apply
 ```
 
+**\[8 Dec\]** On campus the static file from 3a-bis stays in place and NetworkManager applies it, so the addresses survive this step. But a static IP belongs to one machine: after moving the pair, edit the address in `/etc/netplan/70-netplan-set.yaml` for the new PC (the interface names are the same on identical hardware). `netplan apply` restarts NetworkManager, which is briefly "activating"; wait a few seconds before checking `systemctl is-active NetworkManager`.
+
 **4. Mounts.** The installer already writes `/etc/fstab` by UUID, and `/data` uses a label. Check there are no `/dev/sdX` names:
 
 ```
@@ -245,7 +281,21 @@ If apt says a package name does not exist, look it up with `apt search` (24.04 r
 
 ### 4b. Run the installer
 
-Copy the R2019a installer (ISO or zip) into `~/matlab_install` and unpack it, then:
+**\[8 Dec\] Preferred: MATLAB Package Manager (mpm), no GUI.** mpm still installs R2019a (it supports products from R2017b), works over SSH, and needs no MathWorks login to download. This is how chbh-st-mri-l01 was installed:
+
+```
+wget https://www.mathworks.com/mpm/glnxa64/mpm -O ~/mpm && chmod +x ~/mpm
+sudo ~/mpm install --release=R2019a --destination=/usr/local/MATLAB/R2019a --products MATLAB \
+  Curve_Fitting_Toolbox DSP_System_Toolbox Database_Toolbox Image_Processing_Toolbox \
+  Optimization_Toolbox Parallel_Computing_Toolbox Signal_Processing_Toolbox \
+  Statistics_and_Machine_Learning_Toolbox System_Identification_Toolbox Wavelet_Toolbox \
+  Bioinformatics_Toolbox Audio_Toolbox Communications_Toolbox Computer_Vision_Toolbox \
+  Deep_Learning_Toolbox Predictive_Maintenance_Toolbox Sensor_Fusion_and_Tracking_Toolbox
+```
+
+mpm uses **current** product names: `Computer_Vision_Toolbox`, not R2019a's "Computer Vision System Toolbox". **Data_Acquisition_Toolbox is refused** ("not supported on the specified platforms") for R2019a on Linux. mpm installs without a licence; activate on first start at the desktop (4d). mpm does not make the `/usr/local/bin` symlinks; the `matlab2019a` launcher in 4d is what you use. Then continue with 4c.
+
+**Alternative: the GUI installer.** Copy the R2019a installer (ISO or zip) into `~/matlab_install` and unpack it, then:
 
 ```
 cd ~/matlab_install
@@ -276,7 +326,7 @@ sudo mv $M/bin/glnxa64/libfreetype.so.6*  $M/bin/glnxa64/exclude/
 sudo mv $M/cefclient/sys/os/glnxa64/lib{gio,gmodule,glib}-2* $M/cefclient/sys/os/glnxa64/exclude/
 ```
 
-Any `No such file` line means R2019a lays out that file differently; note it and carry on with the rest. This list comes from an R2018a-on-24.04 report on MATLAB Answers, the closest published match to R2019a.
+Any `No such file` line means R2019a lays out that file differently; note it and carry on with the rest. **\[8 Dec\]** On the mpm-installed R2019a all five patterns were present and moved. This list comes from an R2018a-on-24.04 report on MATLAB Answers, the closest published match to R2019a.
 
 Do **not** install the `matlab-support` package that the 2020 guide used; current MathWorks staff advise against it.
 
@@ -333,6 +383,20 @@ for f in $(find . -name '*.mexa64'); do ldd $f | grep 'not found' | sed "s|^|$f:
 ```
 
 For each missing library, find the package with `apt-file search <libname>` (`sudo apt install apt-file && sudo apt-file update` first) and install it. Typical ones are GStreamer 1.0 (base, good, libav plugins), libdc1394, libusb-1.0, freeglut, OpenAL and libXxf86vm. Run the loop again until it prints nothing. A `GLIBCXX ... not found` line here means Step 4c did not take effect.
+
+**\[8 Dec\] What 3.0.19.16 actually needed on 24.04** (run `ldd` with MATLAB's library folders on `LD_LIBRARY_PATH`, as `setup.sh` does, so MATLAB's own libs don't show up):
+
+| Missing | mex file | Fix |
+| --- | --- | --- |
+| `libapriltag.so.3`, `libapriltag-utils.so.3` | PsychCV | `libapriltag3t64` |
+| `libfreenect.so.0.5` | PsychKinectCore | `libfreenect0.5t64` |
+| `libopenhmd.so.0` | PsychOpenHMDVRCore | `libopenhmd0` |
+| `libopenxr_loader.so.1` | PsychOpenXRCore | `libopenxr-loader1` |
+| `libglut.so.3` | moglcore | `libglut3.12`, which ships only `libglut.so.3.12`: add the old name with `sudo ln -s libglut.so.3.12 /usr/lib/x86_64-linux-gnu/libglut.so.3` |
+| `libeyelink_core-2.0.so.0` | Eyelink | Not in Ubuntu: SR Research's **EyeLink Developers Kit** |
+| `libcudart.so.5.0` | memcpyCudaOpenGL | NVIDIA CUDA only; ignore on the AMD WX7100 |
+
+**GStreamer** (movie playback in `Screen`): install it explicitly, `sudo apt install gstreamer1.0-tools gstreamer1.0-plugins-{base,good,bad,ugly} gstreamer1.0-libav`. On Linux PTB uses Ubuntu's GStreamer (1.24.2 on 24.04); the `gstreamer-1.0-msvc-x86_64-1.18.6.msi` used with 3.0.19 is the **Windows** runtime and has no Linux counterpart. GStreamer keeps the 1.x ABI stable, and `ldd -v` on `Screen.mexa64` shows all seven `libgst*-1.0.so.0` resolved with no missing versions. Confirm with `PlayMoviesDemo` after 5c.
 
 ### 5c. Set up inside MATLAB
 
@@ -477,7 +541,7 @@ sudo mdadm --monitor --scan --test --oneshot    # sends a test alert
 cat /proc/mdstat                                 # [UU] = healthy, [U_] = degraded
 ```
 
-Mail needs a working mail relay (ask IT for the campus SMTP host); without it, add `cat /proc/mdstat` to your pre-session checklist. Ubuntu runs a monthly array check automatically. Do a pull-a-disk test once before real data goes on the machine: power off, unplug one disk, confirm it boots degraded, plug it back and `sudo mdadm --manage /dev/md0 --add /dev/sdX2` to resync.
+Mail needs a working mail relay (ask IT for the campus SMTP host); without it, add `cat /proc/mdstat` to your pre-session checklist. **\[8 Dec\]** A Server install has no `sendmail` at all, so the test alert goes nowhere until a mail transport (e.g. `msmtp-mta` pointed at the campus relay) is installed. Ubuntu runs a monthly array check automatically. Do a pull-a-disk test once before real data goes on the machine: power off, unplug one disk, confirm it boots degraded, plug it back and `sudo mdadm --manage /dev/md0 --add /dev/sdX2` to resync.
 
 ## What changed since the 2020 guide
 

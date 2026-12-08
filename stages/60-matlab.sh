@@ -7,7 +7,7 @@ stage_matlab() {
   local M=$MATLAB_ROOT
   if [[ ! -x $M/bin/matlab ]]; then
     local inst=$MATLAB_INSTALLER_DIR/install
-    [[ -x $inst ]] || die "MATLAB not installed and no installer at $inst. Unpack the R2019a ISO/zip into $MATLAB_INSTALLER_DIR and re-run"
+    [[ -x $inst ]] || die "MATLAB not installed and no installer at $inst. Either install headless with mpm (guide 4b) or unpack the R2019a ISO/zip into $MATLAB_INSTALLER_DIR, then re-run"
     require_x11
     log "Installer: folder $M, tick 'create symbolic links', toolboxes as listed under 'MATLAB toolboxes' in README.md. If clicks do nothing on the login pane use Tab/Enter."
     confirm "Launch the MATLAB installer GUI now?" || die "MATLAB install declined"

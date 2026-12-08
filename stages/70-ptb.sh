@@ -15,16 +15,30 @@ stage_ptb() {
     unzip -q -o "$CACHE/ptb-$PTB_TAG.zip" -d "$PTB_ROOT"
   fi
   check "Screen.mexa64 present" test -f "$dir/PsychBasic/Screen.mexa64"
+  # GStreamer for movie playback in Screen (Ubuntu's own 1.x; the Windows .msi has no Linux counterpart)
+  apt_install gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav
+  # 24.04 ships freeglut as libglut.so.3.12 only; moglcore wants libglut.so.3
+  local L=/usr/lib/x86_64-linux-gnu
+  if [[ ! -e $L/libglut.so.3 ]]; then
+    apt_install libglut3.12
+    sudo ln -s libglut.so.3.12 "$L/libglut.so.3"; log "linked $L/libglut.so.3 -> libglut.so.3.12 (freeglut soname change)"
+  fi
   local miss lib pkg pkgs=()
   miss=$(ptb_missing)
   grep -qx GLIBCXX <<<"$miss" && die "GLIBCXX not found in mex deps: the MATLAB bundled-libs step did not take effect"
   for lib in $miss; do
+    case $lib in
+      libcudart.so.*) log "skip $lib: NVIDIA CUDA only (memcpyCudaOpenGL), not needed on AMD"; continue ;;
+      libeyelink_core*) warn "$lib missing: Eyelink mex needs SR Research's EyeLink Developers Kit (not in Ubuntu)"
+                        todo "Install the EyeLink Developers Kit from SR Research if this PC drives an EyeLink"; continue ;;
+    esac
     pkg=$(apt-file search -l -x "/$lib\$" | head -1 || true)
     [[ -n $pkg ]] || die "no package provides $lib (apt-file search $lib)"
     log "mex needs $lib -> $pkg"; pkgs+=("$pkg")
   done
   ((${#pkgs[@]} == 0)) || apt_install "${pkgs[@]}"
-  miss=$(ptb_missing); [[ -z $miss ]] || die "mex libraries still missing: $miss"
+  miss=$(ptb_missing | grep -vE '^(libcudart|libeyelink_core)' || true); [[ -z $miss ]] || die "mex libraries still missing: $miss"
   pass "every PTB mex file resolves its libraries"
   log "MATLAB opens in this terminal: answer SetupPsychtoolbox and PsychLinuxConfiguration (linux-lowlatency is already installed)."
   interactive "$MATLAB_LAUNCHER" -nodesktop -nosplash -r "try, cd('$dir'); SetupPsychtoolbox; PsychLinuxConfiguration; catch e, disp(getReport(e)), exit(1), end, exit(0)"

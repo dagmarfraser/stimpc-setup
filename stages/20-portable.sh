@@ -15,8 +15,14 @@ stage_portable() {
   # 2. Both ESPs bootable, plus the removable fallback path for boards with no NVRAM entry.
   dpkg -s grub-efi-amd64 >/dev/null 2>&1 || die "grub-efi-amd64 not installed; is this a UEFI install?"
   echo 'grub-efi-amd64 grub2/force_efi_extra_removable boolean true' | sudo debconf-set-selections
-  log "In the next dialog tick BOTH EFI partitions (one per SSD)."
-  interactive sudo dpkg-reconfigure grub-efi-amd64
+  # The installer's "Add As Another Boot Device" layout usually preselects both ESPs: then no dialog is needed.
+  if (( $(sudo debconf-show grub-efi-amd64 | awk -F': ' '/[*] grub-efi\/install_devices:/{print $2}' | tr ',' '\n' | grep -c /dev/) >= 2 )); then
+    log "debconf already lists two EFI partitions: reconfiguring GRUB without the dialog"
+    sudo DEBIAN_FRONTEND=noninteractive dpkg-reconfigure grub-efi-amd64
+  else
+    log "In the next dialog tick BOTH EFI partitions (one per SSD)."
+    interactive sudo dpkg-reconfigure grub-efi-amd64
+  fi
   verify_esps
 
   # 3. Networking by NetworkManager, not by this PC's interface name or MAC.
@@ -36,7 +42,7 @@ stage_portable() {
   sudo netplan generate
   log "applying netplan (an SSH session may drop for a few seconds)"
   sudo netplan apply
-  check "NetworkManager active" systemctl is-active --quiet NetworkManager
+  check "NetworkManager active" bash -c 'for i in {1..30}; do systemctl is-active --quiet NetworkManager && exit 0; sleep 1; done; exit 1'   # netplan apply restarts NM
   check "network back online within 60 s" nm-online -q -t 60
 
   # 4. fstab by UUID/LABEL only (md names can change to md127 on another host).
