@@ -238,7 +238,7 @@ printf 'network:\n  version: 2\n  renderer: NetworkManager\n' | sudo tee /etc/ne
 sudo chmod 600 /etc/netplan/01-network-manager-all.yaml && sudo netplan apply
 ```
 
-**\[8 Dec\]** On campus the static file from 3a-bis stays in place and NetworkManager applies it, so the addresses survive this step. But a static IP belongs to one machine: after moving the pair, edit the address in `/etc/netplan/70-netplan-set.yaml` for the new PC (the interface names are the same on identical hardware). `netplan apply` restarts NetworkManager, which is briefly "activating"; wait a few seconds before checking `systemctl is-active NetworkManager`.
+**\[8 Dec\]** On campus the static file from 3a-bis stays in place and NetworkManager applies it, so the addresses survive this step. But a static IP belongs to one machine: after moving the pair, edit the address in `/etc/netplan/70-netplan-set.yaml` for the new PC (the interface names are the same on identical hardware). `netplan apply` restarts NetworkManager, which is briefly "activating"; wait a few seconds before checking `systemctl is-active NetworkManager`. Once NetworkManager owns the links, `systemd-networkd-wait-online` has nothing to wait for and stalls every boot for 2 minutes ("Job systemd-networkd-wait-online.service/start running"); mask it: `sudo systemctl mask systemd-networkd-wait-online.service`.
 
 **4. Mounts.** The installer already writes `/etc/fstab` by UUID, and `/data` uses a label. Check there are no `/dev/sdX` names:
 

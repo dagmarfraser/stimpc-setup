@@ -44,6 +44,9 @@ stage_portable() {
   sudo netplan apply
   check "NetworkManager active" bash -c 'for i in {1..30}; do systemctl is-active --quiet NetworkManager && exit 0; sleep 1; done; exit 1'   # netplan apply restarts NM
   check "network back online within 60 s" nm-online -q -t 60
+  # networkd now manages no link, so its wait-online would stall every boot for 2 min (NM's own wait-online remains)
+  sudo systemctl mask systemd-networkd-wait-online.service >/dev/null 2>&1
+  pass "systemd-networkd-wait-online masked (NetworkManager-wait-online covers network-online.target)"
 
   # 4. fstab by UUID/LABEL only (md names can change to md127 on another host).
   local bad; bad=$(grep -vE '^\s*(#|$)' /etc/fstab | awk '{print $1}' | grep -E '^/dev/(sd|nvme|hd|vd|md)' || true)
