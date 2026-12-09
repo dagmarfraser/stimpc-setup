@@ -559,6 +559,20 @@ Not done yet; decide at the end of the build.
 - **VPixx device server (decided 8 Dec, not a to-do):** VPixx 1.10.3 installs `vpixx-device-server`, which holds the PROPixx USB link. vputil is the primary path, so it stays **on** and is **not** to be automated. PTB's `Datapixx('Open')` fails while it runs ("Could not set configuration [-16]"); a script that needs Datapixx must `sudo systemctl stop vpixx-device-server` first.
 - [ ] **Remove build-time access**: `./claude-remove.sh`, and any temporary `/etc/sudoers.d/` file added for remote work.
 
+## Done by hand on chbh-st-mri-l01, 8-9 Dec (not in setup.sh)
+
+`setup.sh` stages up to `vpixx` ran; the working display setup and the hand-off pieces were done by hand. To repeat them on another build:
+
+1. **Displays (instead of the `display` stage, which still assumes separate X screens):** one X screen, PROPixx primary, console mirroring at 60 Hz, re-applied at login by `~/.config/autostart/stimpc-propixx.desktop`:
+   `Exec=sh -c "sleep 3; xrandr --output DisplayPort-3 --primary --mode 1920x1080 --rate 120 --pos 0x0; xrandr --output DisplayPort-0 --mode 1920x1080 --rate 60 --same-as DisplayPort-3 || true"`
+   No `/etc/X11/xorg.conf.d` config. PTB needs the console off while it runs; `stimpc_projector` does that (item 3).
+2. **Projector tools:** `sudo install -m 755 tools/propixx-mode tools/propixx-120hz /usr/local/bin/`
+3. **Test scripts:** `mkdir -p ~/stimpc-tests/logs && cp tests/stimpc_projector.m tests/*_v003.m ~/stimpc-tests/`
+4. **Desktop and dock:** `~/.local/share/applications/matlab2019a.desktop` (`Exec=/usr/local/bin/matlab2019a -desktop`, `Icon=$MATLAB_ROOT/toolbox/shared/dastudio/resources/MatlabIcon.png`) copied to `~/Desktop`, plus `/usr/share/applications/vputil.desktop`; each marked `gio set <file> metadata::trusted true`; both added to `gsettings org.gnome.shell favorite-apps`. Calibration wallpaper set with `gsettings set org.gnome.desktop.background picture-uri` (image not in the repo).
+5. **Timeshift (manual only):** `sudo apt install timeshift`; in `/etc/timeshift/timeshift.json` set `backup_device_uuid` to the UUID of `/dev/md0p1` and every `schedule_*` to `"false"`; `sudo rm /etc/cron.d/timeshift-hourly` (also after each `timeshift --create`, which re-adds it). Golden snapshot: `sudo timeshift --create --comments "golden <date>"` (611 s for 22 GB).
+6. **Extras installed while testing:** `xdotool` (panel-click workaround test), `v4l-utils` and `ffmpeg` (frame-grabber capture test; the DFG/USB2pro input had no signal).
+7. **Per login, by hand:** click the top-right panel once (page-flip bug; see Desiderata).
+
 ## What changed since the 2020 guide
 
 | Area | 2020 (18.04, NeuroDebian) | 2026 rebuild (24.04) |
