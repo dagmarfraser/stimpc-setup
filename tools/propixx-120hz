@@ -1,0 +1,10 @@
+#!/bin/bash
+# propixx-120hz: put the PROPixx back to its normal RGB 120Hz sequencer (vputil "seq", "0")
+# and confirm it from the device registers. Works with vpixx-device-server running.
+set -u
+strip() { sed 's/\x1b\[[0-9;]*m//g'; }
+printf 'seq\n0\nquit\n' | timeout 20 vputil 2>&1 | strip | grep -i 'now set' || true
+seq_now=$(printf 'rr\nquit\n' | timeout 20 vputil 2>&1 | strip | grep -o 'VID_SEQ:\[[^]]*\]')
+echo "PROPixx ${seq_now:-sequencer unreadable}"
+if [[ $seq_now == *'RGB 120Hz'* ]]; then echo "OK: projector is in normal 120 Hz mode."; exit 0
+else echo "FAILED: open VPUtil and type: seq, then 0"; exit 1; fi

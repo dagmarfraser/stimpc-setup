@@ -44,7 +44,7 @@ VPixx 1.10.3 runs `vpixx-device-server` all the time, and VPUtil talks to the PR
 
 The PROPixx shows the four quadrants of each 1920x1080 frame one after another, full colour, each 960x540 sub-frame shown full-screen: 4 x 120 = 480 Hz.
 
-1. VPUtil: `seq`, then `2` (RGB Quad 480Hz). Afterwards `seq`, `0`.
+1. VPUtil: `seq`, then `2` (RGB Quad 480Hz). Afterwards run `propixx-120hz` in a terminal (or `system('propixx-120hz')` at the end of your MATLAB script), which sets the normal 120 Hz mode back and checks it.
 2. MATLAB: as in the 1440 Hz example below, but `PsychProPixx('SetupFastDisplayMode', w, 4, 2)`, and each `QueueImage` is a full-colour sub-frame (flip after every 4th image). Sub-frame order is top-left, top-right, bottom-left, bottom-right.
 
 Checked 9 Dec 2026 with `tests/rift480check_v001.m`: 10 s of red/green/blue/white sub-frames gave 1200 of 1200 composite frames, 8.336 ms apart (sd 0.0017 ms), no gaps, no page-flip warnings, device server running. Reading the framebuffer back, all four quadrants held exactly the colours queued (255,0,0 / 0,255,0 / 0,0,255 / 64,128,192), so PTB's packing is correct. That is the PC side; VPUtil cannot read pixels back from the PROPixx (`vline` is only for DATAPixx-type devices), so confirm the light output with a photodiode or high-speed camera. Quick visual check (done 9 Dec, Dagmar): during the red/green/blue/white cycle (part A of `rift480check_v001.m`) the projector looked **white**, then during the held red/green/blue/slate frame (part B) a dim bluish **grey** (the time-average, about 80/96/112), i.e. the four sub-frames were shown in sequence and fused; four coloured blocks would mean the sequencer is not in 480 Hz mode.
@@ -78,5 +78,5 @@ Trigger timing for MEG: if you send triggers through the PROPixx (Pixel Mode or 
 
 - No picture on the PROPixx: VPUtil `ppx a`; check line 180 of `rr` reads `1920x1080x119.9xHz` dual-link (install guide 7b).
 - PTB sync failure with the console unplugged: log out, log in, click the top-right panel, try again.
-- Garbled, quartered or grey picture: the sequencer is still on a fast mode; VPUtil `seq`, `0`.
+- Garbled, quartered or grey picture: the sequencer is still on a fast mode; run `propixx-120hz` (or VPUtil `seq`, `0`).
 - Do **not** update VPixx firmware.
