@@ -40,6 +40,15 @@ VPixx 1.10.3 runs `vpixx-device-server` all the time, and VPUtil talks to the PR
 - **Projector settings (wake, sleep, sequencer, LED, rear projection): use VPUtil.** No Datapixx calls are needed in your script.
 - **If a script must call `Datapixx` itself** (triggers, digital I/O, `SetPropixxDlpSequenceProgram`): run `sudo systemctl stop vpixx-device-server` first, and `sudo systemctl start vpixx-device-server` afterwards so VPUtil works again. Do this by hand; it is not automated on purpose.
 
+## RIFT at 480 Hz colour (PROPixx RGB Quad 480Hz)
+
+The PROPixx shows the four quadrants of each 1920x1080 frame one after another, full colour, each 960x540 sub-frame shown full-screen: 4 x 120 = 480 Hz.
+
+1. VPUtil: `seq`, then `2` (RGB Quad 480Hz). Afterwards `seq`, `0`.
+2. MATLAB: as in the 1440 Hz example below, but `PsychProPixx('SetupFastDisplayMode', w, 4, 2)`, and each `QueueImage` is a full-colour sub-frame (flip after every 4th image). Sub-frame order is top-left, top-right, bottom-left, bottom-right.
+
+Checked 9 Dec 2026 with `tests/rift480check_v001.m`: 10 s of red/green/blue/white sub-frames gave 1200 of 1200 composite frames, 8.336 ms apart (sd 0.0017 ms), no gaps, no page-flip warnings, device server running. Reading the framebuffer back, all four quadrants held exactly the colours queued (255,0,0 / 0,255,0 / 0,0,255 / 64,128,192), so PTB's packing is correct. That is the PC side; VPUtil cannot read pixels back from the PROPixx (`vline` is only for DATAPixx-type devices), so confirm the light output with a photodiode or high-speed camera.
+
 ## RIFT at 1440 Hz (PROPixx GREY Quad 1440 Hz)
 
 The PROPixx shows 12 greyscale sub-frames per 120 Hz video frame: each of the four quadrants of the 1920x1080 image, in each of the R, G and B channels, is one 960x540 sub-frame. PTB's `PsychProPixx` packs your sub-frames for you.
