@@ -93,7 +93,7 @@ Timeshift keeps snapshots of the **system** (programs, drivers, settings, MATLAB
 sudo apt update && sudo apt install -y mdadm timeshift
 sudo mdadm --assemble --scan          # brings up the mirror, /dev/md0
 sudo timeshift --list --snapshot-device /dev/md0p1
-sudo timeshift --restore --snapshot-device /dev/md0p1 --snapshot '2026-12-09_09-53-55' --target-device /dev/md0p1 --skip-grub
+sudo timeshift --restore --snapshot-device /dev/md0p1 --snapshot '2026-12-09_09-53-55' --target /dev/md0p1 --skip-grub
 ```
 
 Then remove the USB and reboot. If neither works, the full disk image (Clonezilla) is the fallback: ask the technical team.
