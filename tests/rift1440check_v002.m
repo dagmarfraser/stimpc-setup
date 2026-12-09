@@ -4,7 +4,7 @@
 % can stay running. Draws a 1440 Hz sinusoidal flicker (60 Hz tag) in a
 % central disc for 10 s via PsychProPixx and reports composite-frame timing.
 % v002: graceful exit. Any error (or Escape during the loops) closes the PTB
-% window and returns to the desktop, then reports the error. No system() calls.
+% window and returns to the desktop, then reports the error.
 KbName('UnifyKeyNames');
 try
     Screen('Preference', 'Verbosity', 3);

@@ -3,7 +3,7 @@
 % then flips 1200 frames (10 s at 120 Hz, black/white alternating) and counts
 % deadline misses. Results are printed as FLIPCHECK lines for the caller's log.
 % v002: graceful exit. Any error (or Escape during the loops) closes the PTB
-% window and returns to the desktop, then reports the error. No system() calls.
+% window and returns to the desktop, then reports the error.
 KbName('UnifyKeyNames');
 try
     Screen('Preference', 'Verbosity', 4);

@@ -7,7 +7,7 @@
 %         framebuffer (what the GPU sends), then held for holdSecs to look at.
 %         PsychProPixx puts sub-frame k in quadrant k+1: TL, TR, BL, BR.
 % v002: graceful exit. Any error (or Escape during the loops) closes the PTB
-% window and returns to the desktop, then reports the error. No system() calls.
+% window and returns to the desktop, then reports the error.
 KbName('UnifyKeyNames');
 try
     holdSecs = 20;
