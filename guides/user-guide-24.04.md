@@ -27,11 +27,11 @@ MATLAB on Linux is licensed to this PC only, so the Linux SSDs give you MATLAB o
 
 ## Before every session
 
-1. **Unplug the console monitor** (AOC, DVI) or switch its output off: `xrandr --output DisplayPort-0 --off`. The console is mirrored at 60 Hz for setup only; while it is on, PTB times its flips to both screens and fails its sync test (or loses page-flipping). **Do this before starting MATLAB**: PTB reads the display layout when it loads, so after any unplug, replug or `xrandr` change, restart MATLAB (or at least `clear Screen`). Turn it back on afterwards with `xrandr --output DisplayPort-0 --mode 1920x1080 --rate 60 --same-as DisplayPort-3`.
+1. **Unplug the console monitor** (AOC, DVI) or switch its output off. In your own MATLAB script the easiest way is `stimpc_console('off')` at the start and `stimpc_console('on')` at the end (in `~/stimpc-tests`; it runs xrandr and reloads PTB's Screen for you; the test scripts already do this). From a terminal: `xrandr --output DisplayPort-0 --off`. The console is mirrored at 60 Hz for setup only; while it is on, PTB times its flips to both screens and fails its sync test (or loses page-flipping). **Do this before starting MATLAB**: PTB reads the display layout when it loads, so after any unplug, replug or `xrandr` change, restart MATLAB (or at least `clear Screen`). Turn it back on afterwards with `xrandr --output DisplayPort-0 --mode 1920x1080 --rate 60 --same-as DisplayPort-3`.
 2. **Click the top-right panel once** (the network/sound/power area), then press Escape. Ubuntu 24.04's GNOME desktop has a bug that stops PTB page-flipping until this is done, and the fix lasts only until logout ([PTB forum 5459](https://psychtoolbox.discourse.group/t/no-pageflipping-on-ubuntu-24-04-lts-with-ubuntu-gnome-desktop-gui/5459)). Do it after every login.
 3. **Wake the projector** in VPUtil (desktop icon): `ppx a`.
 4. Start MATLAB from the **MATLAB R2019a** desktop icon (it sets up the libraries PTB needs).
-5. **Check timing:** run `flipcheck_v001.m` from `~/stimpc-tests` (the test scripts are there; the repo copies are in `tests/`). Expect no `didn't use pageflipping` warnings, about 119.96 Hz and `missed=0`. Never use `SkipSyncTests` to get past a failure. To keep the output, put logs in `~/stimpc-tests/logs/`, e.g. `diary(fullfile('logs', ['flipcheck_' datestr(now,'yyyymmdd-HHMM') '.log'])); flipcheck_v001; diary off`. The 8 and 9 Dec build logs are already there.
+5. **Check timing:** run `flipcheck_v002.m` from `~/stimpc-tests` (the test scripts are there; the repo copies are in `tests/`). Expect no `didn't use pageflipping` warnings, about 119.96 Hz and `missed=0`. Never use `SkipSyncTests` to get past a failure. To keep the output, put logs in `~/stimpc-tests/logs/`, e.g. `diary(fullfile('logs', ['flipcheck_' datestr(now,'yyyymmdd-HHMM') '.log'])); flipcheck_v002; diary off`. The 8 and 9 Dec build logs are already there.
 
 ## VPUtil and Datapixx: who owns the USB link
 
@@ -62,9 +62,9 @@ PsychProPixx('DisableFastDisplayMode'); sca;
 system('propixx-120hz');                          % projector back to normal
 ```
 
-   The full test is `tests/rift480check_v001.m` (also open-able from `~/stimpc-tests`).
+   The full test is `tests/rift480check_v002.m` (also open-able from `~/stimpc-tests`).
 
-Checked 9 Dec 2026 with `tests/rift480check_v001.m`: 10 s of red/green/blue/white sub-frames gave 1200 of 1200 composite frames, 8.336 ms apart (sd 0.0017 ms), no gaps, no page-flip warnings, device server running. Reading the framebuffer back, all four quadrants held exactly the colours queued (255,0,0 / 0,255,0 / 0,0,255 / 64,128,192), so PTB's packing is correct. That is the PC side; VPUtil cannot read pixels back from the PROPixx (`vline` is only for DATAPixx-type devices), so confirm the light output with a photodiode or high-speed camera. Quick visual check (done 9 Dec, Dagmar): during the red/green/blue/white cycle (part A of `rift480check_v001.m`) the projector looked **white**, then during the held red/green/blue/slate frame (part B) a dim bluish **grey** (the time-average, about 80/96/112), i.e. the four sub-frames were shown in sequence and fused; four coloured blocks on the projector would mean the sequencer is not in 480 Hz mode. A monitor that shows the raw video signal (the desktop monitor did on 9 Dec) shows the packed frame instead: **four coloured blocks** in the four quarters. That is correct, and a handy live check that the right colours went into the right quarters.
+Checked 9 Dec 2026 with `tests/rift480check_v002.m`: 10 s of red/green/blue/white sub-frames gave 1200 of 1200 composite frames, 8.336 ms apart (sd 0.0017 ms), no gaps, no page-flip warnings, device server running. Reading the framebuffer back, all four quadrants held exactly the colours queued (255,0,0 / 0,255,0 / 0,0,255 / 64,128,192), so PTB's packing is correct. That is the PC side; VPUtil cannot read pixels back from the PROPixx (`vline` is only for DATAPixx-type devices), so confirm the light output with a photodiode or high-speed camera. Quick visual check (done 9 Dec, Dagmar): during the red/green/blue/white cycle (part A of `rift480check_v002.m`) the projector looked **white**, then during the held red/green/blue/slate frame (part B) a dim bluish **grey** (the time-average, about 80/96/112), i.e. the four sub-frames were shown in sequence and fused; four coloured blocks on the projector would mean the sequencer is not in 480 Hz mode. A monitor that shows the raw video signal (the desktop monitor did on 9 Dec) shows the packed frame instead: **four coloured blocks** in the four quarters. That is correct, and a handy live check that the right colours went into the right quarters.
 
 ## RIFT at 1440 Hz (PROPixx GREY Quad 1440 Hz)
 
@@ -87,7 +87,7 @@ t = PsychProPixx('GetTimingSamples');             % one timestamp per 120 Hz fra
 PsychProPixx('DisableFastDisplayMode'); sca;
 ```
 
-A full working version is `tests/rift1440check_v001.m`. On 9 Dec 2026 it ran 10 s of a 60 Hz tag: 1200 of 1200 composite frames, 8.336 ms apart (sd 0.0015 ms), no gaps, no page-flip warnings, with the device server left running. That checks the PC side only; **confirm the flicker optically** (photodiode on the screen, or VPixx's light sensor) before collecting data. `PsychProPixx` is marked experimental in PTB: copy it into your project rather than relying on the installed one.
+A full working version is `tests/rift1440check_v002.m`. On 9 Dec 2026 it ran 10 s of a 60 Hz tag: 1200 of 1200 composite frames, 8.336 ms apart (sd 0.0015 ms), no gaps, no page-flip warnings, with the device server left running. That checks the PC side only; **confirm the flicker optically** (photodiode on the screen, or VPixx's light sensor) before collecting data. `PsychProPixx` is marked experimental in PTB: copy it into your project rather than relying on the installed one.
 
 Trigger timing for MEG: if you send triggers through the PROPixx (Pixel Mode or Datapixx digital out), you need the Datapixx route above (device server stopped).
 
@@ -102,7 +102,7 @@ Timeshift keeps snapshots of the **system** (programs, drivers, settings, MATLAB
    `sudo timeshift --restore --snapshot '2026-12-09_09-53-55' --skip-grub`
    (`--skip-grub`: the boot loader lives on both SSDs and is not part of the problem; leave it alone.) Confirm, and the PC reboots into the restored system.
    The graphical version is **Timeshift** in the app menu: pick the snapshot, Restore, and untick "reinstall GRUB" if asked.
-3. After the reboot: run `tests/flipcheck_v001.m` (see above) to check timing is as before.
+3. After the reboot: run `tests/flipcheck_v002.m` (see above) to check timing is as before.
 
 **If it no longer boots:** boot an Ubuntu 24.04 live USB ("Try Ubuntu"), connect to the network, then in a terminal:
 
