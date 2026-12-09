@@ -27,7 +27,7 @@ MATLAB on Linux is licensed to this PC only, so the Linux SSDs give you MATLAB o
 
 ## Before every session
 
-1. **Unplug the console monitor** (AOC, DVI) or switch its output off: `xrandr --output DisplayPort-0 --off`. The console is mirrored at 60 Hz for setup only; while it is on, PTB times its flips to both screens and fails its sync test (or loses page-flipping). Turn it back on afterwards with `xrandr --output DisplayPort-0 --mode 1920x1080 --rate 60 --same-as DisplayPort-3`.
+1. **Unplug the console monitor** (AOC, DVI) or switch its output off: `xrandr --output DisplayPort-0 --off`. The console is mirrored at 60 Hz for setup only; while it is on, PTB times its flips to both screens and fails its sync test (or loses page-flipping). **Do this before starting MATLAB**: PTB reads the display layout when it loads, so after any unplug, replug or `xrandr` change, restart MATLAB (or at least `clear Screen`). Turn it back on afterwards with `xrandr --output DisplayPort-0 --mode 1920x1080 --rate 60 --same-as DisplayPort-3`.
 2. **Click the top-right panel once** (the network/sound/power area), then press Escape. Ubuntu 24.04's GNOME desktop has a bug that stops PTB page-flipping until this is done, and the fix lasts only until logout ([PTB forum 5459](https://psychtoolbox.discourse.group/t/no-pageflipping-on-ubuntu-24-04-lts-with-ubuntu-gnome-desktop-gui/5459)). Do it after every login.
 3. **Wake the projector** in VPUtil (desktop icon): `ppx a`.
 4. Start MATLAB from the **MATLAB R2019a** desktop icon (it sets up the libraries PTB needs).
