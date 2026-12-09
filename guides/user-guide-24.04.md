@@ -18,7 +18,7 @@ Check the mirror is healthy before you start: open Terminal and run `cat /proc/m
 
 ### Switch back to Windows (end of your booking)
 
-1. Set the PROPixx back to normal (VPUtil `seq`, then `0`) and put it to sleep (`ppx s`).
+1. Set the PROPixx back to normal (`propixx-120hz` in a terminal) and put it to sleep (VPUtil `ppx s`).
 2. Shut Ubuntu down (top-right menu > Power Off).
 3. Pull the two Linux caddies and slide the Windows caddies back **into the same front slots they came from**.
 4. BIOS: set storage mode back to **Intel RST Premium**. Save and exit. Windows boots.
@@ -45,15 +45,32 @@ VPixx 1.10.3 runs `vpixx-device-server` all the time, and VPUtil talks to the PR
 The PROPixx shows the four quadrants of each 1920x1080 frame one after another, full colour, each 960x540 sub-frame shown full-screen: 4 x 120 = 480 Hz.
 
 1. VPUtil: `seq`, then `2` (RGB Quad 480Hz). Afterwards run `propixx-120hz` in a terminal (or `system('propixx-120hz')` at the end of your MATLAB script), which sets the normal 120 Hz mode back and checks it.
-2. MATLAB: as in the 1440 Hz example below, but `PsychProPixx('SetupFastDisplayMode', w, 4, 2)`, and each `QueueImage` is a full-colour sub-frame (flip after every 4th image). Sub-frame order is top-left, top-right, bottom-left, bottom-right.
+2. MATLAB (console off, panel clicked, see above). Each `QueueImage` is one full-colour 960x540 sub-frame; PTB flips after every 4th. Sub-frame order is top-left, top-right, bottom-left, bottom-right:
 
-Checked 9 Dec 2026 with `tests/rift480check_v001.m`: 10 s of red/green/blue/white sub-frames gave 1200 of 1200 composite frames, 8.336 ms apart (sd 0.0017 ms), no gaps, no page-flip warnings, device server running. Reading the framebuffer back, all four quadrants held exactly the colours queued (255,0,0 / 0,255,0 / 0,0,255 / 64,128,192), so PTB's packing is correct. That is the PC side; VPUtil cannot read pixels back from the PROPixx (`vline` is only for DATAPixx-type devices), so confirm the light output with a photodiode or high-speed camera. Quick visual check (done 9 Dec, Dagmar): during the red/green/blue/white cycle (part A of `rift480check_v001.m`) the projector looked **white**, then during the held red/green/blue/slate frame (part B) a dim bluish **grey** (the time-average, about 80/96/112), i.e. the four sub-frames were shown in sequence and fused; four coloured blocks would mean the sequencer is not in 480 Hz mode.
+```matlab
+PsychDefaultSetup(2);
+w = PsychImaging('OpenWindow', max(Screen('Screens')), 0);
+PsychProPixx('SetupFastDisplayMode', w, 4, 2);    % 4 x 120 = 480 Hz; 2 = Linux non-blocking flips
+img = PsychProPixx('GetImageBuffer');             % 960x540 sub-frame
+for k = 0:nSubframes-1
+    lum = 0.5 + 0.5*sin(2*pi*fTag*k/480);         % frequency tag, sampled at 480 Hz
+    Screen('FillRect', img, 0); Screen('FillOval', img, lum * [1 0.5 0], discRect);   % any RGB colour
+    PsychProPixx('QueueImage', img);
+end
+t = PsychProPixx('GetTimingSamples');             % one timestamp per 120 Hz frame
+PsychProPixx('DisableFastDisplayMode'); sca;
+system('propixx-120hz');                          % projector back to normal
+```
+
+   The full test is `tests/rift480check_v001.m` (also open-able from `~/stimpc-tests`).
+
+Checked 9 Dec 2026 with `tests/rift480check_v001.m`: 10 s of red/green/blue/white sub-frames gave 1200 of 1200 composite frames, 8.336 ms apart (sd 0.0017 ms), no gaps, no page-flip warnings, device server running. Reading the framebuffer back, all four quadrants held exactly the colours queued (255,0,0 / 0,255,0 / 0,0,255 / 64,128,192), so PTB's packing is correct. That is the PC side; VPUtil cannot read pixels back from the PROPixx (`vline` is only for DATAPixx-type devices), so confirm the light output with a photodiode or high-speed camera. Quick visual check (done 9 Dec, Dagmar): during the red/green/blue/white cycle (part A of `rift480check_v001.m`) the projector looked **white**, then during the held red/green/blue/slate frame (part B) a dim bluish **grey** (the time-average, about 80/96/112), i.e. the four sub-frames were shown in sequence and fused; four coloured blocks on the projector would mean the sequencer is not in 480 Hz mode. A monitor that shows the raw video signal (the desktop monitor did on 9 Dec) shows the packed frame instead: **four coloured blocks** in the four quarters. That is correct, and a handy live check that the right colours went into the right quarters.
 
 ## RIFT at 1440 Hz (PROPixx GREY Quad 1440 Hz)
 
 The PROPixx shows 12 greyscale sub-frames per 120 Hz video frame: each of the four quadrants of the 1920x1080 image, in each of the R, G and B channels, is one 960x540 sub-frame. PTB's `PsychProPixx` packs your sub-frames for you.
 
-1. In VPUtil: `seq`, then `5` (GREY Quad 1440Hz). Check with `seq` again: it reports the current sequencer. Set it back with `seq`, then `0` (RGB 120Hz) when you finish, or the next user gets a scrambled picture.
+1. In VPUtil: `seq`, then `5` (GREY Quad 1440Hz). Check with `seq` again: it reports the current sequencer. Set it back with `propixx-120hz` when you finish, or the next user gets a scrambled picture.
 2. In MATLAB (console off, panel clicked, see above):
 
 ```matlab
@@ -96,7 +113,7 @@ sudo timeshift --list --snapshot-device /dev/md0p1
 sudo timeshift --restore --snapshot-device /dev/md0p1 --snapshot '2026-12-09_09-53-55' --target /dev/md0p1 --skip-grub
 ```
 
-Then remove the USB and reboot. If neither works, the full disk image (Clonezilla) is the fallback: ask the technical team.
+Then remove the USB and reboot. If neither works, ask the technical team: the fallback is a full disk image of both SSDs (Clonezilla; planned, not made yet as of 9 Dec).
 
 To take your own snapshot before a risky change (a new driver, a PTB update): `sudo timeshift --create --comments "before <what>"`.
 
