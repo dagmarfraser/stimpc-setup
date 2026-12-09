@@ -26,11 +26,15 @@ stage_verify() {
     . "$STATE/propixx"
     row "PROPixx ${PROPIXX_MODE}@${PROPIXX_RATE}" xr_is "${DISPLAY%.*}.$PROPIXX_XSCREEN" "$PROPIXX_OUTPUT" "$PROPIXX_MODE" "$PROPIXX_RATE"
   else row "PROPixx output configured (display stage)" false; fi
+  row "PROPixx sequencer readable, normal 120 Hz"  propixx-mode 120
+  row "stimpc_projector.m + v003 tests in ~/stimpc-tests" test -f "$HOME/stimpc-tests/stimpc_projector.m"
+  row "Timeshift manual only (no schedule)"  bash -c "! grep -qE '\"schedule_[a-z]+\" *: *\"true\"' /etc/timeshift/timeshift.json"
+  row "Timeshift snapshot present"           bash -c "sudo timeshift --list 2>/dev/null | grep -qE '^[0-9]+ +>'"
   row "Claude Code removed (run ./claude-remove.sh before participants)" bash -c "! test -e $HOME/.local/bin/claude && ! test -e $HOME/.claude"
   { echo; echo "Warnings:"; cat "$STATE/warnings"; echo; echo "Manual steps still to do:"; cat "$STATE/manual-todo"
-    echo "- In MATLAB (PROPixx connected), save as the timing baseline:"
-    echo "  diary(sprintf('%s/ptb-baseline-%s.txt',getenv('HOME'),datestr(now,'yyyymmdd'))); Screen('Preference','Verbosity',4);"
-    echo "  PerceptualVBLSyncTest; VBLSyncTest; diary off   % flips at 8.33 ms, no PTB-WARNING. Never SkipSyncTests."
+    echo "- Click the top-right panel once (GNOME page-flip bug), then in MATLAB, cd ~/stimpc-tests and save the timing baseline:"
+    echo "  diary(fullfile('logs', ['baseline_' datestr(now,'yyyymmdd-HHMM') '.log'])); flipcheck_v003; rift480check_v003; diary off"
+    echo "  expect missed=0, no 'didn't use pageflipping', all quadrants OK. Never SkipSyncTests."
     echo "- When all of the above pass: ./setup.sh --hold"; } | tee -a "$rep"
   log "report: $rep (command output: $rep.log)"
   ((nfail == 0)) || die "$nfail check(s) failed: NOT ready for participants"
