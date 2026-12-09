@@ -1,37 +1,34 @@
 # shellcheck shell=bash
-# Displays [9 Dec 2026]: ONE X screen, the PROPixx output primary at 1920x1080@120 and the
-# console monitor mirroring it at 60 Hz (the console is a setup view only). Re-applied at
-# every login. PTB needs the console OFF while it runs: stimpc_projector.m (handover stage)
-# switches it off and back on. Separate X screens (XOrgConfCreator) were dropped: they break
-# mirroring and did not fix GNOME's page-flip bug (PTB forum 5588).
-list_outputs() { DISPLAY=$1 xrandr --query | awk '/ connected/{print $1}'; }
+# PTB X config (separate X screens) and 1920x1080 @ 120 Hz on the PROPixx output.
+gpu_busid() { local a; a=$(lspci -D | awk '/VGA compatible|Display controller/ && /AMD|ATI/{print $1; exit}'); [[ -n $a ]] || return 1
+  IFS=':.' read -r _ b d f <<<"$a"; printf 'PCI:%d:%d:%d' "0x$b" "0x$d" "0x$f"; }
 stage_display() {
   require_x11
-  local d=${DISPLAY%.*}.0 out=${PROPIXX_OUTPUT:-} con=${CONSOLE_OUTPUT:-} conf
-  conf=$(grep -lsE 'BusID|Screen +1' /etc/X11/xorg.conf.d/*.conf || true)
-  [[ -z $conf ]] || die "separate-X-screen config present ($conf): this setup mirrors on one screen. Move it aside (sudo mv $conf /root/), log out and in, rerun ./setup.sh --only display"
-  if [[ -z $out || -z $con ]]; then
-    log "connected outputs: $(list_outputs "$d" | xargs)"
-    [[ -n $out ]] || read -r -p "Output name of the PROPixx (e.g. DisplayPort-3): " out </dev/tty
-    [[ -n $con ]] || read -r -p "Output name of the console monitor (blank if none): " con </dev/tty
+  local bus conf; bus=$(gpu_busid) || die "no AMD GPU in lspci"
+  conf=$(grep -lsE 'BusID' /etc/X11/xorg.conf.d/*.conf || true)
+  if [[ -z $conf ]]; then
+    log "MATLAB opens in this terminal: run XOrgConfCreator (separate X screens for console and PROPixx), then XOrgConfSelector."
+    interactive "$MATLAB_LAUNCHER" -nodesktop -nosplash -r "try, XOrgConfCreator; XOrgConfSelector; catch e, disp(getReport(e)), exit(1), end, exit(0)"
+    grep -lsqE 'BusID' /etc/X11/xorg.conf.d/*.conf || die "no X config with a BusID was written to /etc/X11/xorg.conf.d"
+    need_reboot; STAGE_RESUME="X config written; after re-login this stage sets 120 Hz"; return
   fi
-  list_outputs "$d" | grep -qx "$out" || die "PROPixx output '$out' is not connected (connected: $(list_outputs "$d" | xargs))"
-  DISPLAY=$d xrandr --output "$out" --primary --mode "$PROPIXX_MODE" --rate "$PROPIXX_RATE" --pos 0x0 ||
+  # shellcheck disable=SC2086
+  grep -hE 'BusID' $conf | grep -q "\"$bus\"" || die "X config BusID ($(grep -hE BusID $conf | xargs)) != GPU $bus: GPU in another slot? rerun XOrgConfCreator/XOrgConfSelector (--redo display after deleting the config)"
+  pass "X config BusID matches GPU $bus"
+  local scr=${PROPIXX_XSCREEN:-} out=${PROPIXX_OUTPUT:-} base=${DISPLAY%.*}
+  if [[ -z $scr || -z $out ]]; then
+    local s; for s in 0 1 2; do DISPLAY=$base.$s xrandr --query 2>/dev/null | grep -E ' connected' | sed "s/^/screen $s: /"; done
+    read -r -p "X screen number of the PROPixx: " scr </dev/tty
+    read -r -p "Output name of the PROPixx (e.g. DisplayPort-1): " out </dev/tty
+  fi
+  DISPLAY=$base.$scr xrandr --output "$out" --mode "$PROPIXX_MODE" --rate "$PROPIXX_RATE" ||
     die "xrandr refused ${PROPIXX_MODE}@${PROPIXX_RATE} on $out: EDID not passing the Accell adapter/KVM? (guide: PROPixx troubleshooting)"
-  xr_is "$d" "$out" "$PROPIXX_MODE" "$PROPIXX_RATE" || die "$out is not running ${PROPIXX_MODE}@${PROPIXX_RATE} (now: $(xr_current "$d" "$out"))"
-  pass "PROPixx $out primary at ${PROPIXX_MODE}@${PROPIXX_RATE}"
-  local mirror=""
-  if [[ -n $con ]]; then
-    list_outputs "$d" | grep -qx "$con" || die "console output '$con' is not connected"
-    DISPLAY=$d xrandr --output "$con" --mode "$PROPIXX_MODE" --rate "$CONSOLE_RATE" --same-as "$out" ||
-      die "console $con refused ${PROPIXX_MODE}@${CONSOLE_RATE}"
-    pass "console $con mirrors $out at ${CONSOLE_RATE} Hz"
-    mirror="; xrandr --output $con --mode $PROPIXX_MODE --rate $CONSOLE_RATE --same-as $out || true"
-  else warn "no console output configured: PROPixx only"; fi
+  xr_is "$base.$scr" "$out" "$PROPIXX_MODE" "$PROPIXX_RATE" ||
+    die "$out is not running ${PROPIXX_MODE}@${PROPIXX_RATE} (now: $(xr_current "$base.$scr" "$out"))"
+  pass "$out on X screen $scr at ${PROPIXX_MODE}@${PROPIXX_RATE}"
   mkdir -p "$HOME/.config/autostart"
-  printf '[Desktop Entry]\nType=Application\nName=PROPixx mirror %s@%s\nExec=sh -c "sleep 3; xrandr --output %s --primary --mode %s --rate %s --pos 0x0%s"\nX-GNOME-Autostart-enabled=true\n' \
-    "$PROPIXX_MODE" "$PROPIXX_RATE" "$out" "$PROPIXX_MODE" "$PROPIXX_RATE" "$mirror" > "$HOME/.config/autostart/stimpc-propixx.desktop"
-  printf 'PROPIXX_XSCREEN=0\nPROPIXX_OUTPUT=%s\nCONSOLE_OUTPUT=%s\nCONSOLE_RATE=%s\n' "$out" "$con" "$CONSOLE_RATE" | sudo tee "$STATE/propixx" >/dev/null
-  pass "layout re-applied at every login (~/.config/autostart/stimpc-propixx.desktop); outputs saved in $STATE/propixx"
-  todo "After every login, click the top-right panel once (GNOME page-flip bug, PTB forum 5459); then flipcheck_v003 must show no 'didn't use pageflipping'"
+  printf '[Desktop Entry]\nType=Application\nName=PROPixx %s@%s\nExec=env DISPLAY=%s.%s xrandr --output %s --mode %s --rate %s\n' \
+    "$PROPIXX_MODE" "$PROPIXX_RATE" "$base" "$scr" "$out" "$PROPIXX_MODE" "$PROPIXX_RATE" > "$HOME/.config/autostart/stimpc-propixx.desktop"
+  printf 'PROPIXX_XSCREEN=%s\nPROPIXX_OUTPUT=%s\n' "$scr" "$out" | sudo tee "$STATE/propixx" >/dev/null
+  pass "mode re-applied at every login (~/.config/autostart/stimpc-propixx.desktop)"
 }
