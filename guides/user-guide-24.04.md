@@ -123,4 +123,5 @@ To take your own snapshot before a risky change (a new driver, a PTB update): `s
 - No picture on the PROPixx: VPUtil `ppx a`; check line 180 of `rr` reads `1920x1080x119.9xHz` dual-link (install guide 7b).
 - PTB sync failure with the console unplugged: log out, log in, click the top-right panel, try again.
 - Garbled, quartered or grey picture: the sequencer is still on a fast mode; run `propixx-120hz` (or VPUtil `seq`, `0`).
+- **Fast-mode script shows four separate blocks on the projector:** the opposite problem, the projector is still in normal 120 Hz mode. Set the sequencer first (VPUtil `seq`, then `2` for 480 Hz or `5` for 1440 Hz), then run the script again.
 - Do **not** update VPixx firmware.
