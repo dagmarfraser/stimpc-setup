@@ -2,6 +2,29 @@
 
 For people running experiments. Tested 9 Dec 2026. Build details are in `install-guide-24.04.md`.
 
+## Getting started: swap to the Linux SSDs and log in
+
+The PC normally runs **Windows**. Linux lives on its own pair of SSDs (a RAID1 mirror), so you swap the disks and change one BIOS setting at the start of your booking, and change both back at the end.
+
+### Switch to Linux
+
+1. Shut Windows down fully (Start > Power > Shut down, not sleep) and switch off at the back.
+2. Remove the **Windows disks** and fit the **two Linux SSDs**, which are labelled as a pair. Always move both together: never boot one Linux SSD on its own, and never put one Linux SSD in a different PC from the other.
+3. Power on and press **Del** (or F2) to enter the BIOS. Switch to Advanced Mode and set **storage mode to AHCI** (Windows uses **Intel RST Premium**). Leave every other BIOS setting alone. Save and exit (F10).
+4. The PC boots Ubuntu. If it goes back into the BIOS or says no boot device, check both SSDs are seated, and that the boot order lists the SSD (UEFI) first.
+5. At the login screen choose **chbh-stim** and enter the password (ask the CHBH technical team; it is not written down here). The desktop has icons for **MATLAB R2019a** and **VPUtil**.
+
+Check the mirror is healthy before you start: open Terminal and run `cat /proc/mdstat`. You want `[UU]`. `[U_]` or `[_U]` means one SSD is missing or failed: tell the technical team, you can still work.
+
+### Switch back to Windows (end of your booking)
+
+1. Set the PROPixx back to normal (VPUtil `seq`, then `0`) and put it to sleep (`ppx s`).
+2. Shut Ubuntu down (top-right menu > Power Off).
+3. Swap the Linux SSDs out and the Windows disks back **into the same ports they came from**.
+4. BIOS: set storage mode back to **Intel RST Premium**. Save and exit. Windows boots.
+
+MATLAB on Linux is licensed to this PC only, so the Linux SSDs give you MATLAB on chbh-st-mri-l01 and nowhere else.
+
 ## Before every session
 
 1. **Unplug the console monitor** (AOC, DVI) or switch its output off: `xrandr --output DisplayPort-0 --off`. The console is mirrored at 60 Hz for setup only; while it is on, PTB times its flips to both screens and fails its sync test (or loses page-flipping). Turn it back on afterwards with `xrandr --output DisplayPort-0 --mode 1920x1080 --rate 60 --same-as DisplayPort-3`.
