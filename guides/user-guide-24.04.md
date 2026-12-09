@@ -2,6 +2,15 @@
 
 For people running experiments. Tested 9 Dec 2026. Build details are in `install-guide-24.04.md`.
 
+## Quick start (480 Hz colour)
+
+1. Swap to the Linux SSDs and log in (next section).
+2. Click the top-right panel once, press Escape.
+3. VPUtil icon: `ppx a` (wake the projector).
+4. MATLAB R2019a icon, then `cd ~/stimpc-tests` and run `rift480check_v003`.
+   The script sets the projector to 480 Hz and switches the console monitor off by itself, and puts both back at the end (also on an error or Escape). The projector looks white for 10 s, then grey for 20 s; the Command Window should show `composites=1200`, `gaps>1.5ifi=0` and four `OK` quadrant lines.
+5. For your own experiment, copy the `stimpc_projector` pattern below.
+
 ## Getting started: swap to the Linux SSDs and log in
 
 The PC normally runs **Windows**. Linux lives on its own pair of SSDs (a RAID1 mirror), so you swap the disks and change one BIOS setting at the start of your booking, and change both back at the end.
