@@ -44,7 +44,7 @@ VPixx 1.10.3 runs `vpixx-device-server` all the time, and VPUtil talks to the PR
 
 The PROPixx shows the four quadrants of each 1920x1080 frame one after another, full colour, each 960x540 sub-frame shown full-screen: 4 x 120 = 480 Hz.
 
-1. VPUtil: `seq`, then `2` (RGB Quad 480Hz). Afterwards run `propixx-120hz` in a terminal (or `system('propixx-120hz')` at the end of your MATLAB script), which sets the normal 120 Hz mode back and checks it.
+1. VPUtil: `seq`, then `2` (RGB Quad 480Hz). Afterwards run `propixx-120hz` in a terminal, which sets the normal 120 Hz mode back and checks it.
 2. MATLAB (console off, panel clicked, see above). Each `QueueImage` is one full-colour 960x540 sub-frame; PTB flips after every 4th. Sub-frame order is top-left, top-right, bottom-left, bottom-right:
 
 ```matlab
@@ -59,7 +59,6 @@ for k = 0:nSubframes-1
 end
 t = PsychProPixx('GetTimingSamples');             % one timestamp per 120 Hz frame
 PsychProPixx('DisableFastDisplayMode'); sca;
-system('propixx-120hz');                          % projector back to normal
 ```
 
    The full test is `tests/rift480check_v001.m` (also open-able from `~/stimpc-tests`).
