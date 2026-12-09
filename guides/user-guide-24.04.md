@@ -1,0 +1,50 @@
+# Stim PC user guide: chbh-st-mri-l01 (Ubuntu 24.04, MATLAB R2019a, PTB 3.0.19.16, PROPixx)
+
+For people running experiments. Tested 9 Dec 2026. Build details are in `install-guide-24.04.md`.
+
+## Before every session
+
+1. **Unplug the console monitor** (AOC, DVI) or switch its output off: `xrandr --output DisplayPort-0 --off`. The console is mirrored at 60 Hz for setup only; while it is on, PTB times its flips to both screens and fails its sync test (or loses page-flipping). Turn it back on afterwards with `xrandr --output DisplayPort-0 --mode 1920x1080 --rate 60 --same-as DisplayPort-3`.
+2. **Click the top-right panel once** (the network/sound/power area), then press Escape. Ubuntu 24.04's GNOME desktop has a bug that stops PTB page-flipping until this is done, and the fix lasts only until logout ([PTB forum 5459](https://psychtoolbox.discourse.group/t/no-pageflipping-on-ubuntu-24-04-lts-with-ubuntu-gnome-desktop-gui/5459)). Do it after every login.
+3. **Wake the projector** in VPUtil (desktop icon): `ppx a`.
+4. Start MATLAB from the **MATLAB R2019a** desktop icon (it sets up the libraries PTB needs).
+5. **Check timing:** run `tests/flipcheck_v001.m` (a copy is in `~/stimpc-tests`). Expect no `didn't use pageflipping` warnings, about 119.96 Hz and `missed=0`. Never use `SkipSyncTests` to get past a failure.
+
+## VPUtil and Datapixx: who owns the USB link
+
+VPixx 1.10.3 runs `vpixx-device-server` all the time, and VPUtil talks to the PROPixx through it. While it runs, PTB's `Datapixx('Open')` fails with `Could not set configuration [-16]`, because the server holds the USB device. This is deliberate: VPUtil is the normal way to control the projector here. So:
+
+- **Projector settings (wake, sleep, sequencer, LED, rear projection): use VPUtil.** No Datapixx calls are needed in your script.
+- **If a script must call `Datapixx` itself** (triggers, digital I/O, `SetPropixxDlpSequenceProgram`): run `sudo systemctl stop vpixx-device-server` first, and `sudo systemctl start vpixx-device-server` afterwards so VPUtil works again. Do this by hand; it is not automated on purpose.
+
+## RIFT at 1440 Hz (PROPixx GREY Quad 1440 Hz)
+
+The PROPixx shows 12 greyscale sub-frames per 120 Hz video frame: each of the four quadrants of the 1920x1080 image, in each of the R, G and B channels, is one 960x540 sub-frame. PTB's `PsychProPixx` packs your sub-frames for you.
+
+1. In VPUtil: `seq`, then `5` (GREY Quad 1440Hz). Check with `seq` again: it reports the current sequencer. Set it back with `seq`, then `0` (RGB 120Hz) when you finish, or the next user gets a scrambled picture.
+2. In MATLAB (console off, panel clicked, see above):
+
+```matlab
+PsychDefaultSetup(2);
+w = PsychImaging('OpenWindow', max(Screen('Screens')), 0);
+PsychProPixx('SetupFastDisplayMode', w, 12, 2);   % 12 x 120 = 1440 Hz; 2 = Linux non-blocking flips
+img = PsychProPixx('GetImageBuffer');             % 960x540 sub-frame
+for k = 0:nSubframes-1
+    lum = 0.5 + 0.5*sin(2*pi*fTag*k/1440);        % frequency tag, sampled at 1440 Hz
+    Screen('FillRect', img, 0); Screen('FillOval', img, lum, discRect);
+    PsychProPixx('QueueImage', img);              % flips after every 12th image
+end
+t = PsychProPixx('GetTimingSamples');             % one timestamp per 120 Hz frame
+PsychProPixx('DisableFastDisplayMode'); sca;
+```
+
+A full working version is `tests/rift1440check_v001.m`. On 9 Dec 2026 it ran 10 s of a 60 Hz tag: 1200 of 1200 composite frames, 8.336 ms apart (sd 0.0015 ms), no gaps, no page-flip warnings, with the device server left running. That checks the PC side only; **confirm the flicker optically** (photodiode on the screen, or VPixx's light sensor) before collecting data. `PsychProPixx` is marked experimental in PTB: copy it into your project rather than relying on the installed one.
+
+Trigger timing for MEG: if you send triggers through the PROPixx (Pixel Mode or Datapixx digital out), you need the Datapixx route above (device server stopped).
+
+## If something is wrong
+
+- No picture on the PROPixx: VPUtil `ppx a`; check line 180 of `rr` reads `1920x1080x119.9xHz` dual-link (install guide 7b).
+- PTB sync failure with the console unplugged: log out, log in, click the top-right panel, try again.
+- Garbled, quartered or grey picture: the sequencer is still on a fast mode; VPUtil `seq`, `0`.
+- Do **not** update VPixx firmware.
