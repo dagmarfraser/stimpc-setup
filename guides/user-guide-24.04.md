@@ -74,6 +74,32 @@ A full working version is `tests/rift1440check_v001.m`. On 9 Dec 2026 it ran 10 
 
 Trigger timing for MEG: if you send triggers through the PROPixx (Pixel Mode or Datapixx digital out), you need the Datapixx route above (device server stopped).
 
+## Undo a broken system with Timeshift
+
+Timeshift keeps snapshots of the **system** (programs, drivers, settings, MATLAB, PTB, VPixx) on the SSD mirror: a "golden" one taken on 9 Dec 2026 after the build was tested (`2026-12-09_09-53-55`), plus the last three weekly ones. Home folders are **not** included, so restoring never touches your data or scripts in `/home`, and does not bring back files you deleted there. Restoring takes about 10 minutes; the golden snapshot took 10 minutes to make.
+
+**If the PC still boots to the desktop:**
+
+1. Open a terminal and list the snapshots: `sudo timeshift --list`
+2. Restore the one you want (the golden one, or the last weekly one from before the problem):
+   `sudo timeshift --restore --snapshot '2026-12-09_09-53-55' --skip-grub`
+   (`--skip-grub`: the boot loader lives on both SSDs and is not part of the problem; leave it alone.) Confirm, and the PC reboots into the restored system.
+   The graphical version is **Timeshift** in the app menu: pick the snapshot, Restore, and untick "reinstall GRUB" if asked.
+3. After the reboot: run `tests/flipcheck_v001.m` (see above) to check timing is as before.
+
+**If it no longer boots:** boot an Ubuntu 24.04 live USB ("Try Ubuntu"), connect to the network, then in a terminal:
+
+```
+sudo apt update && sudo apt install -y mdadm timeshift
+sudo mdadm --assemble --scan          # brings up the mirror, /dev/md0
+sudo timeshift --list --snapshot-device /dev/md0p1
+sudo timeshift --restore --snapshot-device /dev/md0p1 --snapshot '2026-12-09_09-53-55' --target-device /dev/md0p1 --skip-grub
+```
+
+Then remove the USB and reboot. If neither works, the full disk image (Clonezilla) is the fallback: ask the technical team.
+
+To take your own snapshot before a risky change (a new driver, a PTB update): `sudo timeshift --create --comments "before <what>"`.
+
 ## If something is wrong
 
 - No picture on the PROPixx: VPUtil `ppx a`; check line 180 of `rr` reads `1920x1080x119.9xHz` dual-link (install guide 7b).
