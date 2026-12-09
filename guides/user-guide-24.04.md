@@ -93,12 +93,12 @@ Trigger timing for MEG: if you send triggers through the PROPixx (Pixel Mode or 
 
 ## Undo a broken system with Timeshift
 
-Timeshift keeps snapshots of the **system** (programs, drivers, settings, MATLAB, PTB, VPixx) on the SSD mirror: a "golden" one taken on 9 Dec 2026 after the build was tested (`2026-12-09_09-53-55`), plus the last three weekly ones. Home folders are **not** included, so restoring never touches your data or scripts in `/home`, and does not bring back files you deleted there. Restoring takes about 10 minutes; the golden snapshot took 10 minutes to make.
+Timeshift keeps snapshots of the **system** (programs, drivers, settings, MATLAB, PTB, VPixx) on the SSD mirror: a "golden" one taken on 9 Dec 2026 after the build was tested (`2026-12-09_09-53-55`), plus any you take yourself. **There is no automatic schedule**: snapshots happen only when someone asks (the PC is offline much of the time, and a catch-up snapshot at boot would compete with an experiment). Home folders are **not** included, so restoring never touches your data or scripts in `/home`, and does not bring back files you deleted there. Restoring takes about 10 minutes; the golden snapshot took 10 minutes to make.
 
 **If the PC still boots to the desktop:**
 
 1. Open a terminal and list the snapshots: `sudo timeshift --list`
-2. Restore the one you want (the golden one, or the last weekly one from before the problem):
+2. Restore the one you want (the golden one, or your own from before the problem):
    `sudo timeshift --restore --snapshot '2026-12-09_09-53-55' --skip-grub`
    (`--skip-grub`: the boot loader lives on both SSDs and is not part of the problem; leave it alone.) Confirm, and the PC reboots into the restored system.
    The graphical version is **Timeshift** in the app menu: pick the snapshot, Restore, and untick "reinstall GRUB" if asked.
