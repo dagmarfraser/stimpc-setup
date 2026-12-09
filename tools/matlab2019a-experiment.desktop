@@ -1,8 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=MATLAB R2019a (experiment)
-Comment=Console off, MATLAB + PTB on the PROPixx only; console back on when MATLAB quits
-Exec=/usr/local/bin/matlab2019a-experiment -desktop
-Icon=/usr/local/MATLAB/R2019a/toolbox/shared/dastudio/resources/MatlabIcon.png
-Terminal=false
-Categories=Development;Science;

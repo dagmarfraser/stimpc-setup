@@ -1,0 +1,17 @@
+#!/bin/bash
+# propixx-mode 120|480|1440 : set the PROPixx sequencer through vputil and confirm it
+# from the device registers. Works with vpixx-device-server running (no Datapixx).
+#   120  -> [0] RGB 120Hz (normal)   480 -> [2] RGB Quad 480Hz   1440 -> [5] GREY Quad 1440Hz
+set -u
+case "${1:-}" in
+  120)  n=0; want='RGB 120Hz' ;;
+  480)  n=2; want='RGB Quad 480Hz' ;;
+  1440) n=5; want='GREY Quad 1440Hz' ;;
+  *) echo "usage: propixx-mode 120|480|1440" >&2; exit 2 ;;
+esac
+strip() { sed 's/\x1b\[[0-9;]*m//g'; }
+printf 'seq\n%s\nquit\n' "$n" | timeout 20 vputil 2>&1 | strip | grep -i 'now set' || true
+now=$(printf 'rr\nquit\n' | timeout 20 vputil 2>&1 | strip | grep -o 'VID_SEQ:\[[^]]*\]')
+echo "PROPixx ${now:-sequencer unreadable}"
+if [[ $now == "VID_SEQ:[$want]" ]]; then echo "OK: projector in $1 Hz mode."; exit 0
+else echo "FAILED: wanted $want; check VPUtil (seq)."; exit 1; fi
